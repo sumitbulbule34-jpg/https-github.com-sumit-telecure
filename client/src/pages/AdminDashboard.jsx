@@ -16,6 +16,7 @@ import {
   UserX,
   Wrench
 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import {
   Bar,
   BarChart,
@@ -40,6 +41,7 @@ import SmsSimulatorWidget from '../components/SmsSimulatorWidget';
 import ConfirmationDialog from '../components/ConfirmationDialog';
 import EmptyState from '../components/EmptyState';
 import LoadingState from '../components/LoadingState';
+import AmbulanceProgress from '../components/AmbulanceProgress';
 
 const SOURCE_COLORS = ['#0F4C5C', '#4F46E5', '#F59E0B'];
 const URGENCY_COLORS = {
@@ -791,7 +793,7 @@ export default function AdminDashboard() {
                 {ambulances.map((amb) => (
                   <div
                     key={amb._id}
-                    className="p-3.5 rounded-xl border border-[#E2E8F0] bg-[#F5F8FA] space-y-2.5"
+                    className="p-3.5 rounded-xl border border-[#E2E8F0] bg-[#F5F8FA] space-y-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -815,12 +817,15 @@ export default function AdminDashboard() {
                       </span>
                     </div>
 
+                    <AmbulanceProgress status={amb.status} />
+
                     <div className="flex flex-wrap gap-1.5">
                       {['requested', 'en_route', 'arrived', 'available'].map((st) => (
-                        <button
+                        <motion.button
                           key={st}
                           type="button"
                           onClick={() => handleAmbulanceStatus(amb._id, st)}
+                          whileTap={{ scale: 0.97 }}
                           className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border transition ${
                             amb.status === st
                               ? 'bg-[#0F4C5C] text-white border-[#0F4C5C]'
@@ -828,7 +833,7 @@ export default function AdminDashboard() {
                           }`}
                         >
                           {st.replace('_', ' ')}
-                        </button>
+                        </motion.button>
                       ))}
                     </div>
                   </div>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
+import { motion } from 'framer-motion';
 import {
   ChevronDown,
   ChevronUp,
@@ -166,7 +167,12 @@ export default function LoginPage() {
       {/* Split Screen */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12">
         {/* Left Clinical Brand & Trust Panel */}
-        <div className="lg:col-span-6 bg-[#0F4C5C] text-white p-8 sm:p-12 lg:p-16 flex flex-col justify-between">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, ease: 'easeOut' }}
+          className="lg:col-span-6 bg-[#0F4C5C] text-white p-8 sm:p-12 lg:p-16 flex flex-col justify-between"
+        >
           <div className="space-y-8 max-w-xl">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center">
@@ -234,12 +240,18 @@ export default function LoginPage() {
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* Right Sign-In Column */}
         <div className="lg:col-span-6 p-6 sm:p-10 lg:p-16 flex items-center justify-center">
           <div className="w-full max-w-md space-y-6">
-            <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6 sm:p-8 space-y-5">
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.32, delay: 0.06, ease: 'easeOut' }}
+              className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-6 sm:p-8 space-y-5"
+              whileHover={{ y: -1 }}
+            >
               <div>
                 <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
                   {t('loginHeading')}
@@ -317,14 +329,15 @@ export default function LoginPage() {
                   <span>{t('rememberEmail')}</span>
                 </label>
 
-                <button
+                <motion.button
                   type="submit"
                   disabled={busy}
+                  whileTap={{ scale: 0.97 }}
                   className="w-full h-11 rounded-lg bg-[#0F4C5C] hover:bg-[#164E63] text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition disabled:opacity-60"
                 >
                   <LogIn className="w-4 h-4" />
                   <span>{busy ? t('signingIn') : t('navLogin')}</span>
-                </button>
+                </motion.button>
               </form>
 
               {googleClientId ? (
@@ -362,7 +375,7 @@ export default function LoginPage() {
                   {t('navRegister')}
                 </Link>
               </div>
-            </div>
+            </motion.div>
 
             {/* Collapsible Demo Account Selector (Dev/Demo Mode Only) */}
             {isDemoMode && (
@@ -408,14 +421,15 @@ export default function LoginPage() {
                                     {acc.email} • {t(acc.noteKey)}
                                   </div>
                                 </div>
-                                <button
+                                <motion.button
                                   type="button"
                                   disabled={busy}
                                   onClick={() => handleDemoLogin(acc.email)}
+                                  whileTap={{ scale: 0.97 }}
                                   className="px-2.5 py-1.5 rounded-md bg-[#0F4C5C] hover:bg-[#164E63] text-white text-[11px] font-semibold shrink-0"
                                 >
                                   {t('signIn')}
-                                </button>
+                                </motion.button>
                               </div>
                             ))}
                           </div>

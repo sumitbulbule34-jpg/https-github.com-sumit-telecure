@@ -1,4 +1,5 @@
 import { Siren } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { useLanguage } from '../i18n/LanguageContext';
 
 export default function SOSButton({ onClick, disabled = false }) {
@@ -6,21 +7,36 @@ export default function SOSButton({ onClick, disabled = false }) {
 
   return (
     <div className="flex flex-col items-center text-center gap-3">
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={onClick}
-        aria-label={`${t('sosButtonLabel')} — ${t('sosButtonSub')}`}
-        className="sos-breathing group relative w-44 h-44 sm:w-48 sm:h-48 rounded-full bg-[#DC2626] hover:bg-red-700 active:scale-[0.98] text-white flex flex-col items-center justify-center gap-1.5 border-4 border-red-200 transition-transform duration-200 disabled:opacity-60"
-      >
-        <Siren className="w-11 h-11 sm:w-12 sm:h-12 text-white" strokeWidth={2.2} />
-        <span className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-none">
-          {t('sosButtonLabel')}
-        </span>
-        <span className="text-xs font-semibold text-red-100 px-4 leading-tight">
-          {t('sosButtonSub')}
-        </span>
-      </button>
+      <div className="relative flex items-center justify-center py-4">
+        <motion.span
+          aria-hidden="true"
+          className="pointer-events-none absolute h-44 w-44 rounded-full border-2 border-red-400 sm:h-48 sm:w-48"
+          animate={{ scale: [1, 1.28], opacity: [0.45, 0] }}
+          transition={{ duration: 2.2, repeat: Infinity, ease: 'easeOut' }}
+        />
+        <motion.span
+          aria-hidden="true"
+          className="pointer-events-none absolute h-44 w-44 rounded-full border border-red-300 sm:h-48 sm:w-48"
+          animate={{ scale: [1, 1.28], opacity: [0.3, 0] }}
+          transition={{ duration: 2.2, repeat: Infinity, ease: 'easeOut', delay: 1.1 }}
+        />
+        <motion.button
+          type="button"
+          disabled={disabled}
+          onClick={onClick}
+          aria-label={`${t('sosButtonLabel')} — ${t('sosButtonSub')}`}
+          whileTap={{ scale: 0.97 }}
+          className="sos-breathing group relative z-10 flex h-44 w-44 flex-col items-center justify-center gap-1.5 rounded-full border-4 border-red-200 bg-[#DC2626] text-white transition-colors duration-200 hover:bg-red-700 disabled:opacity-60 sm:h-48 sm:w-48"
+        >
+          <Siren className="h-11 w-11 text-white sm:h-12 sm:w-12" strokeWidth={2.2} />
+          <span className="text-3xl font-extrabold leading-none tracking-tight sm:text-4xl">
+            {t('sosButtonLabel')}
+          </span>
+          <span className="px-4 text-xs font-semibold leading-tight text-red-100">
+            {t('sosButtonSub')}
+          </span>
+        </motion.button>
+      </div>
       <p className="text-xs text-[#64748B] max-w-xs">{t('sosSafeNote')}</p>
     </div>
   );

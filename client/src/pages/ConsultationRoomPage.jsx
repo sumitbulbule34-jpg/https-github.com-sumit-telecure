@@ -22,6 +22,7 @@ import { FIRST_AID_CARDS } from '../utils/constants';
 import { SourceBadge, StatusBadge, UrgencyBadge } from '../components/UrgencyBadge';
 import LocationPickerMap from '../components/LocationPickerMap';
 import AuditTimeline from '../components/AuditTimeline';
+import AmbulanceProgress from '../components/AmbulanceProgress';
 
 function formatElapsed(sec) {
   const mins = String(Math.floor(sec / 60)).padStart(2, '0');
@@ -551,7 +552,7 @@ export default function ConsultationRoomPage() {
             />
 
             {ambulance ? (
-              <div className="p-3.5 rounded-xl bg-teal-50 border border-teal-200 space-y-2">
+              <div className="p-3.5 rounded-xl bg-teal-50 border border-teal-200 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-[#0F4C5C] inline-flex items-center gap-1.5 text-sm">
                     <Ambulance className="w-4 h-4" />
@@ -564,6 +565,7 @@ export default function ConsultationRoomPage() {
                 <div className="text-xs text-slate-700">
                   Driver: {ambulance.driverName} ({ambulance.driverPhone})
                 </div>
+                <AmbulanceProgress status={ambulance.status} />
                 {isDoctorOrAdmin && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {['requested', 'en_route', 'arrived'].map((st) => (

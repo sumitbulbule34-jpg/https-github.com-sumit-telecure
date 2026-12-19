@@ -14,6 +14,7 @@ import {
   Trash2,
   Volume2
 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import api from '../services/api';
 import { getSocket } from '../services/socket';
 import { useAuth } from '../context/AuthContext';
@@ -414,10 +415,11 @@ export default function DoctorDashboard() {
             </div>
           </div>
 
-          <button
+          <motion.button
             type="button"
             disabled={!user?.isVerified || busy}
             onClick={handleToggleOnline}
+            whileTap={{ scale: 0.97 }}
             className={`min-h-[48px] px-6 rounded-xl font-bold text-sm inline-flex items-center gap-2.5 shadow-sm transition disabled:opacity-50 ${
               user?.isOnline
                 ? 'bg-slate-800 hover:bg-slate-900 text-white'
@@ -426,7 +428,7 @@ export default function DoctorDashboard() {
           >
             <Power className="w-4 h-4" />
             <span>{user?.isOnline ? t('goOffline') : t('goOnline')}</span>
-          </button>
+          </motion.button>
         </section>
 
         {/* Today's Clinical Stats */}

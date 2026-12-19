@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Ambulance, ChevronDown, ChevronUp, MapPin, MessageSquare, Stethoscope } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { SourceBadge, StatusBadge, UrgencyBadge } from './StatusBadge';
 import EmergencyTimeline from './EmergencyTimeline';
 import { useLanguage } from '../i18n/LanguageContext';
 import CancelEmergencyAction from './CancelEmergencyAction';
+import AmbulanceProgress from './AmbulanceProgress';
 
 function formatElapsedSince(dateStr, t) {
   if (!dateStr) return '';
@@ -36,10 +38,11 @@ export default function EmergencyCard({
 
   const patientName =
     emergency.patientId?.name || emergency.assistedPatientInfo?.name || t('telecurePatient');
+  const isLive = !['resolved', 'cancelled'].includes(emergency.status);
 
   return (
     <div
-      className={`bg-white rounded-xl border shadow-sm p-4 sm:p-5 space-y-3.5 transition hover:shadow ${
+      className={`bg-white rounded-xl border shadow-sm p-4 sm:p-5 space-y-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
         emergency.status === 'fallback_108'
           ? 'border-red-300'
           : ['alerted', 'escalated'].includes(emergency.status)
@@ -57,6 +60,14 @@ export default function EmergencyCard({
           </span>
         </div>
         <span className="text-xs text-[#64748B]" title={new Date(emergency.createdAt).toLocaleString()}>
+          {isLive && (
+            <motion.span
+              aria-label={t('live')}
+              className="mr-1.5 inline-block h-2 w-2 rounded-full bg-teal-500 align-middle"
+              animate={{ opacity: [1, 0.55, 1] }}
+              transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+            />
+          )}
           {formatElapsedSince(emergency.createdAt, t)}
         </span>
       </div>
@@ -96,14 +107,17 @@ export default function EmergencyCard({
       </div>
 
       {emergency.ambulance && (
-        <div className="p-2.5 rounded-lg bg-teal-50/70 border border-teal-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F4C5C]">
-            <Ambulance className="w-4 h-4" />
-            {emergency.ambulance.vehicleNumber} ({emergency.ambulance.driverName})
-          </span>
-          <span className="px-2 py-0.5 rounded-full bg-white border border-teal-300 font-bold uppercase text-[10px] text-[#0F4C5C]">
-            {formatAmbulanceStatus(emergency.ambulance.status, t)}
-          </span>
+        <div className="space-y-3 rounded-lg border border-teal-200 bg-teal-50/70 p-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F4C5C]">
+              <Ambulance className="w-4 h-4" />
+              {emergency.ambulance.vehicleNumber} ({emergency.ambulance.driverName})
+            </span>
+            <span className="px-2 py-0.5 rounded-full bg-white border border-teal-300 font-bold uppercase text-[10px] text-[#0F4C5C]">
+              {formatAmbulanceStatus(emergency.ambulance.status, t)}
+            </span>
+          </div>
+          <AmbulanceProgress status={emergency.ambulance.status} />
         </div>
       )}
 

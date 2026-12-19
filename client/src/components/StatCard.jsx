@@ -23,7 +23,7 @@ export default function StatCard({
 
   return (
     <div
-      className={`rounded-xl border p-4 shadow-sm transition hover:shadow ${
+      className={`rounded-xl border p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
         tones[tone] || tones.default
       }`}
     >

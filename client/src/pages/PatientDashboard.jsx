@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
   Ambulance,
@@ -37,6 +38,7 @@ import { StatusBadge, UrgencyBadge } from '../components/StatusBadge';
 import Fallback108Modal from '../components/Fallback108Modal';
 import EmptyState from '../components/EmptyState';
 import LoadingState from '../components/LoadingState';
+import AmbulanceProgress from '../components/AmbulanceProgress';
 
 function haversineKmClient(lat1, lng1, lat2, lng2) {
   if (
@@ -79,6 +81,7 @@ export default function PatientDashboard() {
   const [location, setLocation] = useState(KARNATAKA_PRESETS[0]);
   const [submitting, setSubmitting] = useState(false);
   const [sosJustConfirmed, setSosJustConfirmed] = useState(false);
+  const [quickSosMode, setQuickSosMode] = useState(false);
 
   const [emergencies, setEmergencies] = useState([]);
   const [prescriptions, setPrescriptions] = useState([]);
@@ -211,9 +214,18 @@ export default function PatientDashboard() {
   }, [pushToast, t]);
 
   const toggleTag = (tagId) => {
+    setQuickSosMode(false);
     setSelectedTags((prev) =>
       prev.includes(tagId) ? prev.filter((item) => item !== tagId) : [...prev, tagId]
     );
+  };
+
+  const startQuickSos = () => {
+    setSelectedTags([]);
+    setSymptomsText(t('quickSosDetails'));
+    setUrgency('high');
+    setQuickSosMode(true);
+    setWizardStep(2);
   };
 
   const combinedSymptoms = useMemo(
@@ -234,6 +246,10 @@ export default function PatientDashboard() {
         .filter(Boolean)
         .join(' — '),
     [selectedTags, symptomsText, t]
+  );
+  const hasRedFlag = useMemo(
+    () => selectedTags.some((tag) => SYMPTOM_CARDS.some((card) => card.id === tag && card.redFlag)),
+    [selectedTags]
   );
 
   const handleSubmitSos = async () => {
@@ -425,7 +441,7 @@ export default function PatientDashboard() {
                 </div>
 
                 <div className="py-2 flex justify-center">
-                  <SOSButton onClick={() => setWizardStep(1)} />
+                  <SOSButton onClick={startQuickSos} />
                 </div>
 
                 <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-center gap-4 text-xs text-[#64748B]">
@@ -451,9 +467,9 @@ export default function PatientDashboard() {
               <section className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm overflow-hidden">
                 {/* Wizard Progress Bar */}
                 <div className="px-5 py-4 bg-[#F5F8FA] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
+                  <div className="grid w-full grid-cols-3 gap-2 sm:w-auto sm:min-w-[460px]">
                     {[1, 2, 3].map((stepNum) => (
-                      <div key={stepNum} className="flex items-center gap-1.5">
+                      <div key={stepNum} className="flex items-center gap-2">
                         <span
                           className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center ${
                             wizardStep === stepNum
@@ -465,7 +481,19 @@ export default function PatientDashboard() {
                         >
                           {stepNum}
                         </span>
-                        {stepNum < 3 && <span className="w-6 h-0.5 bg-slate-300" />}
+                        <span
+                          className={`text-[11px] leading-tight sm:text-xs ${
+                            wizardStep === stepNum
+                              ? 'font-bold text-[#0F4C5C]'
+                              : wizardStep > stepNum
+                              ? 'font-semibold text-slate-800'
+                              : 'text-[#64748B]'
+                          }`}
+                        >
+                          {t(
+                            ['sosStepWhat', 'sosStepLocation', 'sosStepSend'][stepNum - 1]
+                          )}
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -491,6 +519,22 @@ export default function PatientDashboard() {
                       </div>
 
                       <SymptomCardGrid selectedTags={selectedTags} onToggle={toggleTag} />
+                      <AnimatePresence initial={false}>
+                        {hasRedFlag && (
+                          <motion.div
+                            key="critical-triage"
+                            initial={{ opacity: 0, y: -6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -6 }}
+                            transition={{ duration: 0.18, ease: 'easeOut' }}
+                            role="status"
+                            className="inline-flex items-center gap-2 rounded-xl border border-red-300 bg-red-50 px-3.5 py-2.5 text-sm font-bold text-red-900"
+                          >
+                            <ShieldAlert className="h-4 w-4 text-[#DC2626]" />
+                            {t('autoTriagedCritical')}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                         <div>
@@ -500,7 +544,10 @@ export default function PatientDashboard() {
                           <textarea
                             rows={3}
                             value={symptomsText}
-                            onChange={(e) => setSymptomsText(e.target.value)}
+                            onChange={(e) => {
+                              setQuickSosMode(false);
+                              setSymptomsText(e.target.value);
+                            }}
                             placeholder={t('describePlaceholder')}
                             className="w-full p-3 rounded-lg border border-[#E2E8F0] text-sm"
                           />
@@ -533,7 +580,7 @@ export default function PatientDashboard() {
                       </div>
 
                       <div className="flex justify-end gap-3 pt-2">
-                        <button
+                        <motion.button
                           type="button"
                           onClick={() => {
                             if (!combinedSymptoms) {
@@ -547,11 +594,12 @@ export default function PatientDashboard() {
                             }
                             setWizardStep(2);
                           }}
+                          whileTap={{ scale: 0.97 }}
                           className="min-h-[46px] px-6 rounded-lg bg-[#0F4C5C] hover:bg-[#164E63] text-white text-sm font-semibold inline-flex items-center gap-2"
                         >
                           <span>{t('nextStep')}</span>
                           <ArrowRight className="w-4 h-4" />
-                        </button>
+                        </motion.button>
                       </div>
                     </div>
                   )}
@@ -570,6 +618,21 @@ export default function PatientDashboard() {
                         heightClass="h-64"
                       />
 
+                      <div className="rounded-xl border border-[#E2E8F0] bg-[#F5F8FA] p-4">
+                        <div className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+                          {t('emergencySummary')}
+                        </div>
+                        <div className="mt-1 text-sm font-semibold text-slate-900">
+                          {displaySymptoms}
+                        </div>
+                        <div className="mt-1 text-xs text-[#64748B]">{location.address}</div>
+                        {quickSosMode && (
+                          <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+                            {t('quickSosDetailsWarning')}
+                          </p>
+                        )}
+                      </div>
+
                       <div className="flex items-center justify-between gap-3 pt-2">
                         <button
                           type="button"
@@ -579,65 +642,16 @@ export default function PatientDashboard() {
                           <ArrowLeft className="w-4 h-4" />
                           {t('backStep')}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setWizardStep(3)}
-                          className="min-h-[46px] px-6 rounded-lg bg-[#0F4C5C] hover:bg-[#164E63] text-white text-sm font-semibold inline-flex items-center gap-2"
-                        >
-                          <span>{t('nextStep')}</span>
-                          <ArrowRight className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {wizardStep === 3 && (
-                    <div className="space-y-5">
-                      <div>
-                        <h2 className="text-xl font-bold text-slate-900">{t('step3Title')}</h2>
-                        <p className="text-sm text-[#64748B] mt-0.5">{t('step3Sub')}</p>
-                      </div>
-
-                      <div className="bg-[#F5F8FA] border border-[#E2E8F0] rounded-xl p-4 sm:p-5 space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
-                            {t('emergencySummary')}
-                          </span>
-                          <UrgencyBadge urgency={urgency} />
-                        </div>
-                        <div>
-                          <div className="text-xs text-[#64748B]">{t('reportedSymptoms')}</div>
-                          <div className="text-base font-bold text-slate-900 mt-0.5">
-                            {displaySymptoms}
-                          </div>
-                        </div>
-                        <div className="flex items-start gap-2 text-xs text-slate-700 pt-1">
-                          <MapPin className="w-4 h-4 text-[#0F4C5C] shrink-0 mt-0.5" />
-                          <span>
-                            {location.address} ({location.lat.toFixed(4)}, {location.lng.toFixed(4)})
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                        <button
-                          type="button"
-                          disabled={submitting}
-                          onClick={() => setWizardStep(2)}
-                          className="min-h-[48px] px-5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 inline-flex items-center gap-2"
-                        >
-                          <ArrowLeft className="w-4 h-4" />
-                          {t('backStep')}
-                        </button>
-                        <button
+                        <motion.button
                           type="button"
                           disabled={submitting}
                           onClick={handleSubmitSos}
-                          className="min-h-[52px] px-7 rounded-xl bg-[#DC2626] hover:bg-red-700 text-white text-base font-bold inline-flex items-center gap-2 shadow-sm disabled:opacity-60"
+                          whileTap={{ scale: 0.97 }}
+                          className="min-h-[52px] px-6 rounded-xl bg-[#DC2626] hover:bg-red-700 text-white text-sm font-bold inline-flex items-center gap-2 shadow-sm disabled:opacity-60"
                         >
-                          <ShieldAlert className="w-5 h-5" />
+                          <ShieldAlert className="h-4 w-4" />
                           {submitting ? t('sendingSos') : t('sendSos')}
-                        </button>
+                        </motion.button>
                       </div>
                     </div>
                   )}
@@ -743,22 +757,25 @@ export default function PatientDashboard() {
                     </div>
 
                     {activeEmergency.ambulance && (
-                      <div className="bg-teal-50/70 border border-teal-200 rounded-xl p-4 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <Ambulance className="w-5 h-5 text-[#0F4C5C]" />
-                          <div>
-                            <div className="text-sm font-bold text-[#0F4C5C]">
-                              {activeEmergency.ambulance.vehicleNumber}
-                            </div>
-                            <div className="text-xs text-slate-700">
-                              {activeEmergency.ambulance.driverName} •{' '}
-                              {activeEmergency.ambulance.driverPhone}
+                      <div className="space-y-3 rounded-xl border border-teal-200 bg-teal-50/70 p-4">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3">
+                            <Ambulance className="w-5 h-5 text-[#0F4C5C]" />
+                            <div>
+                              <div className="text-sm font-bold text-[#0F4C5C]">
+                                {activeEmergency.ambulance.vehicleNumber}
+                              </div>
+                              <div className="text-xs text-slate-700">
+                                {activeEmergency.ambulance.driverName} •{' '}
+                                {activeEmergency.ambulance.driverPhone}
+                              </div>
                             </div>
                           </div>
+                          <span className="rounded-full border border-teal-300 bg-white px-2.5 py-1 text-xs font-bold uppercase text-[#0F4C5C]">
+                            {formatAmbulanceStatus(activeEmergency.ambulance.status, t)}
+                          </span>
                         </div>
-                        <span className="px-2.5 py-1 rounded-full bg-white border border-teal-300 text-xs font-bold uppercase text-[#0F4C5C]">
-                          {formatAmbulanceStatus(activeEmergency.ambulance.status, t)}
-                        </span>
+                        <AmbulanceProgress status={activeEmergency.ambulance.status} />
                       </div>
                     )}
 

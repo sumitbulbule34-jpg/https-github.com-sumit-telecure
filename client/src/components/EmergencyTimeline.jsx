@@ -1,4 +1,5 @@
 import { Check, Clock, PhoneCall } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useLanguage } from '../i18n/LanguageContext';
 
 const EVENT_LABEL_KEYS = {
@@ -125,50 +126,60 @@ export default function EmergencyTimeline({ timeline = [], status, showStepper =
         <p className="text-xs text-[#64748B]">{t('noTimelineEvents')}</p>
       ) : (
         <ol className="relative border-s-2 border-[#E2E8F0] ms-3 space-y-3">
-          {timeline.map((entry, idx) => {
-            const isCritical =
-              entry.event === 'FALLBACK_108' ||
-              entry.event === 'DEMO_FALLBACK_108' ||
-              entry.event === 'ALERT_TIMEOUT';
-            const isSuccess = entry.event === 'RESOLVED' || entry.event === 'ACCEPTED';
-            return (
-              <li key={`${entry.event}-${idx}`} className="ms-5">
-                <span
-                  className={`absolute flex items-center justify-center w-6 h-6 rounded-full -start-3 ring-4 ring-white ${
-                    isCritical
-                      ? 'bg-[#DC2626] text-white'
-                      : isSuccess
-                      ? 'bg-[#16A34A] text-white'
-                      : 'bg-[#0F4C5C] text-white'
-                  }`}
+          <AnimatePresence initial={false}>
+            {timeline.map((entry, idx) => {
+              const isCritical =
+                entry.event === 'FALLBACK_108' ||
+                entry.event === 'DEMO_FALLBACK_108' ||
+                entry.event === 'ALERT_TIMEOUT';
+              const isSuccess = entry.event === 'RESOLVED' || entry.event === 'ACCEPTED';
+              return (
+                <motion.li
+                  key={`${entry.event}-${idx}`}
+                  layout
+                  initial={{ opacity: 0, x: 12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -8 }}
+                  transition={{ duration: 0.2, ease: 'easeOut' }}
+                  className="ms-5"
                 >
-                  <Clock className="w-3 h-3" />
-                </span>
-                <div className="bg-slate-50 border border-[#E2E8F0] rounded-lg p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800">
-                      {EVENT_LABEL_KEYS[entry.event]
-                        ? t(EVENT_LABEL_KEYS[entry.event])
-                        : entry.event.replace(/_/g, ' ')}
-                    </span>
-                    <span className="text-[11px] text-[#64748B]">
-                      {entry.timestamp ? new Date(entry.timestamp).toLocaleTimeString() : ''}
-                    </span>
+                  <span
+                    className={`absolute flex items-center justify-center w-6 h-6 rounded-full -start-3 ring-4 ring-white ${
+                      isCritical
+                        ? 'bg-[#DC2626] text-white'
+                        : isSuccess
+                        ? 'bg-[#16A34A] text-white'
+                        : 'bg-[#0F4C5C] text-white'
+                    }`}
+                  >
+                    <Clock className="w-3 h-3" />
+                  </span>
+                  <div className="bg-slate-50 border border-[#E2E8F0] rounded-lg p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800">
+                        {EVENT_LABEL_KEYS[entry.event]
+                          ? t(EVENT_LABEL_KEYS[entry.event])
+                          : entry.event.replace(/_/g, ' ')}
+                      </span>
+                      <span className="text-[11px] text-[#64748B]">
+                        {entry.timestamp ? new Date(entry.timestamp).toLocaleTimeString() : ''}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#334155] mt-1 leading-relaxed">
+                      {entry.event === 'CANCELLED' ? t('cancelRequestAuditNote') : entry.note}
+                    </p>
+                    <p className="text-[11px] text-[#64748B] mt-1">
+                      {`${entry.actorName} (${
+                        ACTOR_ROLE_KEYS[entry.actorRole]
+                          ? t(ACTOR_ROLE_KEYS[entry.actorRole])
+                          : entry.actorRole
+                      })`}
+                    </p>
                   </div>
-                  <p className="text-xs text-[#334155] mt-1 leading-relaxed">
-                    {entry.event === 'CANCELLED' ? t('cancelRequestAuditNote') : entry.note}
-                  </p>
-                  <p className="text-[11px] text-[#64748B] mt-1">
-                    {`${entry.actorName} (${
-                      ACTOR_ROLE_KEYS[entry.actorRole]
-                        ? t(ACTOR_ROLE_KEYS[entry.actorRole])
-                        : entry.actorRole
-                    })`}
-                  </p>
-                </div>
-              </li>
-            );
-          })}
+                </motion.li>
+              );
+            })}
+          </AnimatePresence>
         </ol>
       )}
     </div>

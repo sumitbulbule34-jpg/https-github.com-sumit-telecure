@@ -1,6 +1,7 @@
 import {
   Baby,
   Bandage,
+  CheckCircle2,
   Droplets,
   HeartPulse,
   ShieldAlert,
@@ -8,6 +9,7 @@ import {
   Thermometer,
   Wind
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { SYMPTOM_CARDS } from '../utils/constants';
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -31,22 +33,26 @@ export default function SymptomCardGrid({ selectedTags = [], onToggle }) {
         const Icon = ICONS[card.icon] || HeartPulse;
         const selected = selectedTags.includes(card.id);
         return (
-          <button
+          <motion.button
             key={card.id}
             type="button"
             onClick={() => onToggle(card.id)}
             aria-pressed={selected}
-            className={`min-h-[88px] p-3.5 rounded-xl border text-left flex flex-col justify-between gap-2 transition duration-150 ${
+            whileHover={{ y: -2 }}
+            whileTap={{ scale: 0.97 }}
+            animate={{ scale: selected ? 1.02 : 1 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+            className={`flex min-h-[116px] flex-col justify-between gap-3 rounded-2xl border p-4 text-left transition-colors duration-150 sm:min-h-[128px] ${
               selected
                 ? card.redFlag
-                  ? 'bg-red-50 border-[#DC2626] ring-2 ring-red-200 text-red-950'
-                  : 'bg-teal-50 border-[#0F4C5C] ring-2 ring-teal-100 text-[#0F4C5C]'
-                : 'bg-white border-[#E2E8F0] hover:border-slate-300 hover:bg-slate-50 text-[#334155]'
+                  ? 'border-[#DC2626] bg-red-50 text-red-950 shadow-md ring-2 ring-red-200'
+                  : 'border-[#0F4C5C] bg-teal-50 text-[#0F4C5C] shadow-md ring-2 ring-teal-100'
+                : 'border-[#CBD5E1] bg-white text-[#334155] shadow-sm hover:border-[#0F4C5C] hover:shadow-md'
             }`}
           >
             <div className="flex items-center justify-between w-full">
               <div
-                className={`w-9 h-9 rounded-lg flex items-center justify-center ${
+                className={`flex h-11 w-11 items-center justify-center rounded-xl ${
                   selected
                     ? card.redFlag
                       ? 'bg-[#DC2626] text-white'
@@ -56,16 +62,33 @@ export default function SymptomCardGrid({ selectedTags = [], onToggle }) {
                     : 'bg-slate-100 text-[#0F4C5C]'
                 }`}
               >
-                <Icon className="w-5 h-5" />
+                <Icon className="h-6 w-6" strokeWidth={2.2} />
               </div>
-              {card.redFlag && (
-                <span className="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-red-100 text-[#DC2626]">
-                  {t('urgent')}
-                </span>
-              )}
+              <div className="flex items-center gap-1.5">
+                {card.redFlag && (
+                  <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#DC2626]">
+                    {t('urgent')}
+                  </span>
+                )}
+                <AnimatePresence>
+                  {selected && (
+                    <motion.span
+                      key="selected"
+                      initial={{ scale: 0.65, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0.65, opacity: 0 }}
+                      className={`flex h-6 w-6 items-center justify-center rounded-full ${
+                        card.redFlag ? 'bg-[#DC2626] text-white' : 'bg-[#0F4C5C] text-white'
+                      }`}
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+              </div>
             </div>
-            <span className="text-xs sm:text-sm font-semibold leading-snug">{t(card.labelKey)}</span>
-          </button>
+            <span className="text-sm font-bold leading-snug sm:text-base">{t(card.labelKey)}</span>
+          </motion.button>
         );
       })}
     </div>
