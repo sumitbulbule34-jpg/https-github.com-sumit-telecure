@@ -65,10 +65,8 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [showDemo, setShowDemo] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
-  const [resetEmail, setResetEmail] = useState('');
-  const [resetSent, setResetSent] = useState(false);
 
-  const isDemoMode = import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO !== 'false';
+  const isDemoMode = import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO === 'true';
 
   const performLogin = async (loginEmail, loginPassword) => {
     setBusy(true);
@@ -103,11 +101,6 @@ export default function LoginPage() {
     setEmail(demoEmail);
     setPassword('Password@123');
     performLogin(demoEmail, 'Password@123');
-  };
-
-  const handleForgotSubmit = (e) => {
-    e.preventDefault();
-    setResetSent(true);
   };
 
   return (
@@ -247,8 +240,6 @@ export default function LoginPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        setResetEmail(email);
-                        setResetSent(false);
                         setForgotOpen(true);
                       }}
                       className="text-xs font-medium text-[#0F4C5C] hover:underline"
@@ -379,52 +370,19 @@ export default function LoginPage() {
         subtitle="TeleCure Pilot Account Recovery"
         maxWidth="max-w-md"
       >
-        {resetSent ? (
-          <div className="space-y-4">
-            <p className="text-sm text-[#334155]">
-              Recovery instructions for <span className="font-semibold">{resetEmail}</span> have
-              been logged for your District Health Administrator. For immediate pilot access, contact
-              your TeleCure coordinator.
-            </p>
-            <button
-              type="button"
-              onClick={() => setForgotOpen(false)}
-              className="w-full h-10 rounded-lg bg-[#0F4C5C] text-white text-sm font-semibold"
-            >
-              Return to Sign In
-            </button>
-          </div>
-        ) : (
-          <form onSubmit={handleForgotSubmit} className="space-y-4">
-            <p className="text-xs text-[#64748B]">
-              Enter your registered TeleCure email address to request a password reset from the
-              administrator.
-            </p>
-            <input
-              type="email"
-              required
-              value={resetEmail}
-              onChange={(e) => setResetEmail(e.target.value)}
-              placeholder="name@telecure.in"
-              className="w-full h-11 px-3 rounded-lg border border-[#E2E8F0] text-sm"
-            />
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setForgotOpen(false)}
-                className="h-10 px-4 rounded-lg border border-[#E2E8F0] text-sm font-semibold text-slate-700"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="h-10 px-4 rounded-lg bg-[#0F4C5C] text-white text-sm font-semibold"
-              >
-                Request Reset
-              </button>
-            </div>
-          </form>
-        )}
+        <div className="space-y-4">
+          <p className="text-sm text-[#334155]">
+            Password reset is not available in this pilot. Please contact your District Health
+            Administrator or TeleCure coordinator for help.
+          </p>
+          <button
+            type="button"
+            onClick={() => setForgotOpen(false)}
+            className="w-full h-10 rounded-lg bg-[#0F4C5C] text-white text-sm font-semibold"
+          >
+            Return to Sign In
+          </button>
+        </div>
       </Modal>
     </div>
   );

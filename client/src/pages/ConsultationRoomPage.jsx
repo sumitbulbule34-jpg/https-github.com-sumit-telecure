@@ -398,10 +398,13 @@ export default function ConsultationRoomPage() {
               <div className="flex items-center gap-2 text-xs font-semibold text-teal-300 uppercase tracking-wider">
                 <Signal className="w-4 h-4" />
                 <span>
-                  Low-Bandwidth Audio Channel • {signalLevel >= 3 ? 'Good 2G/4G' : 'Weak 2G'} (
+                  Simulated Network Status • {signalLevel >= 3 ? 'Good 2G/4G' : 'Weak 2G'} (
                   {signalLevel}/4)
                 </span>
               </div>
+              <p className="text-xs text-amber-200">
+                Simulated call controls only; no microphone capture or voice stream is connected.
+              </p>
               <div className="text-2xl font-mono font-extrabold">
                 {callActive ? formatElapsed(elapsedSec) : '00:00'}
               </div>
@@ -410,8 +413,8 @@ export default function ConsultationRoomPage() {
                   {peerAudioState.name} ({peerAudioState.role}):{' '}
                   {peerAudioState.active
                     ? peerAudioState.muted
-                      ? 'Connected (Muted)'
-                      : 'Speaking / Audio Live'
+                      ? 'Active (simulated, muted)'
+                      : 'Active (simulated)'
                     : 'Audio Idle'}
                 </div>
               )}
@@ -440,7 +443,7 @@ export default function ConsultationRoomPage() {
                 }`}
               >
                 {callActive ? <PhoneOff className="w-4 h-4" /> : <PhoneCall className="w-4 h-4" />}
-                {callActive ? 'End Audio Call' : 'Start Audio Call'}
+                {callActive ? 'End Simulated Call' : 'Start Simulated Call'}
               </button>
             </div>
           </div>

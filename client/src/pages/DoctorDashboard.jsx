@@ -40,6 +40,7 @@ export default function DoctorDashboard() {
   const [assignedCases, setAssignedCases] = useState([]);
   const [prescriptions, setPrescriptions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [activeModalAlert, setActiveModalAlert] = useState(null);
   const [audioUnlocked, setAudioUnlocked] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -55,9 +56,10 @@ export default function DoctorDashboard() {
   const [savingRx, setSavingRx] = useState(false);
 
   const loadDoctorData = useCallback(async () => {
+    setLoading(true);
     try {
       const [rxRes, alertsRes] = await Promise.all([
-        api.get('/prescriptions/mine').catch(() => ({ data: { prescriptions: [] } })),
+        api.get('/prescriptions/mine'),
         user?.isVerified
           ? api.get('/doctors/alerts')
           : Promise.resolve({ data: { alerts: [], assignedCases: [] } })
@@ -75,8 +77,9 @@ export default function DoctorDashboard() {
       if (cases.length > 0) {
         setRxEmergencyId((prev) => prev || cases[0]._id);
       }
-    } catch {
-      // keep safe UI
+      setLoadError('');
+    } catch (err) {
+      setLoadError(err.response?.data?.message || 'Unable to load clinical data. Please retry.');
     } finally {
       setLoading(false);
     }
@@ -333,6 +336,23 @@ export default function DoctorDashboard() {
   return (
     <AppShell title="Clinical Dashboard" breadcrumb={['TeleCure', t('roleDoctor')]}>
       <div className="space-y-6">
+        {loadError && (
+          <div
+            className="bg-red-50 border border-red-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3"
+            role="alert"
+          >
+            <p className="text-sm text-red-800">{loadError}</p>
+            <button
+              type="button"
+              onClick={loadDoctorData}
+              disabled={loading}
+              className="min-h-[40px] px-4 rounded-lg border border-red-300 bg-white text-red-800 text-xs font-semibold disabled:opacity-50"
+            >
+              {loading ? 'Retrying...' : 'Retry'}
+            </button>
+          </div>
+        )}
+
         {/* Pending Verification Banner */}
         {!user?.isVerified && (
           <div className="bg-amber-50 border border-amber-300 rounded-xl p-5 flex items-start gap-3.5">

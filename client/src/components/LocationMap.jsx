@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -67,7 +67,7 @@ function InteractivePin({ position, interactive, onChange }) {
         const pos = marker.getLatLng();
         onChange({
           lat: Number(pos.lat.toFixed(5)),
-          lng: Number(pos.lng.lng.toFixed(5)),
+          lng: Number(pos.lng.toFixed(5)),
           address: `Pinned Location (${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)})`
         });
       }
@@ -103,8 +103,14 @@ export default function LocationMap({
   showLegend = true
 }) {
   const { t } = useLanguage();
+  const [gpsError, setGpsError] = useState('');
   const lat = location?.lat ?? 13.1007;
   const lng = location?.lng ?? 77.5963;
+
+  const handleLocationChange = (nextLocation) => {
+    setGpsError('');
+    onChange?.(nextLocation);
+  };
 
   const combinedMarkers = useMemo(() => {
     if (Array.isArray(markers) && markers.length > 0) {
@@ -132,18 +138,21 @@ export default function LocationMap({
   }, [markers, lat, lng, location?.address, secondaryMarker]);
 
   const handleUseGps = () => {
-    if (!navigator.geolocation) return;
+    setGpsError('');
+    if (!navigator.geolocation) {
+      setGpsError(t('gpsUnavailable'));
+      return;
+    }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        onChange?.({
+        handleLocationChange({
           lat: Number(pos.coords.latitude.toFixed(5)),
           lng: Number(pos.coords.longitude.toFixed(5)),
           address: `GPS Location (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`
         });
       },
       () => {
-        const p = KARNATAKA_PRESETS[0];
-        onChange?.({ lat: p.lat, lng: p.lng, address: p.address });
+        setGpsError(t('gpsUnavailable'));
       },
       { enableHighAccuracy: true, timeout: 6000 }
     );
@@ -170,7 +179,7 @@ export default function LocationMap({
                 key={preset.name}
                 type="button"
                 onClick={() =>
-                  onChange?.({ lat: preset.lat, lng: preset.lng, address: preset.address })
+                  handleLocationChange({ lat: preset.lat, lng: preset.lng, address: preset.address })
                 }
                 className={`min-h-[42px] px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 border transition ${
                   active
@@ -183,6 +192,11 @@ export default function LocationMap({
               </button>
             );
           })}
+          {gpsError && (
+            <p className="basis-full text-xs font-medium text-red-700" role="alert">
+              {gpsError}
+            </p>
+          )}
         </div>
       )}
 
@@ -198,7 +212,7 @@ export default function LocationMap({
             <InteractivePin
               position={[lat, lng]}
               interactive
-              onChange={onChange}
+              onChange={handleLocationChange}
             />
           ) : (
             combinedMarkers.map((m, idx) => (

@@ -32,12 +32,14 @@ export default function WorkerDashboard() {
 
   const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [emergencies, setEmergencies] = useState([]);
   const [prescriptions, setPrescriptions] = useState([]);
   const [fallbackModalCase, setFallbackModalCase] = useState(null);
   const [caseFilter, setCaseFilter] = useState('active');
 
   const loadData = useCallback(async () => {
+    setLoading(true);
     try {
       const [emRes, rxRes] = await Promise.all([
         api.get('/emergencies'),
@@ -45,8 +47,9 @@ export default function WorkerDashboard() {
       ]);
       setEmergencies(emRes.data.emergencies || []);
       setPrescriptions(rxRes.data.prescriptions || []);
-    } catch {
-      // ignore transient error
+      setLoadError('');
+    } catch (err) {
+      setLoadError(err.response?.data?.message || 'Unable to load assisted cases. Please retry.');
     } finally {
       setLoading(false);
     }
@@ -161,6 +164,23 @@ export default function WorkerDashboard() {
   return (
     <AppShell title={t('workerHeader')} breadcrumb={['TeleCure', t('roleWorker')]}>
       <div className="space-y-6">
+        {loadError && (
+          <div
+            className="bg-red-50 border border-red-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3"
+            role="alert"
+          >
+            <p className="text-sm text-red-800">{loadError}</p>
+            <button
+              type="button"
+              onClick={loadData}
+              disabled={loading}
+              className="min-h-[40px] px-4 rounded-lg border border-red-300 bg-white text-red-800 text-xs font-semibold disabled:opacity-50"
+            >
+              {loading ? 'Retrying...' : 'Retry'}
+            </button>
+          </div>
+        )}
+
         {/* Assisted Case Statistics */}
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard

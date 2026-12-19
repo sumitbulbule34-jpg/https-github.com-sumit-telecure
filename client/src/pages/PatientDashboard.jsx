@@ -73,11 +73,13 @@ export default function PatientDashboard() {
   const [emergencies, setEmergencies] = useState([]);
   const [prescriptions, setPrescriptions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [offlineQueue, setOfflineQueue] = useState(() => getOfflineQueue());
   const [flushing, setFlushing] = useState(false);
   const [fallbackModalCase, setFallbackModalCase] = useState(null);
 
   const loadData = useCallback(async () => {
+    setLoading(true);
     try {
       const [emRes, rxRes] = await Promise.all([
         api.get('/emergencies'),
@@ -85,8 +87,13 @@ export default function PatientDashboard() {
       ]);
       setEmergencies(emRes.data.emergencies || []);
       setPrescriptions(rxRes.data.prescriptions || []);
-    } catch {
-      // Keep UI functional offline
+      setLoadError('');
+    } catch (err) {
+      setLoadError(
+        !navigator.onLine
+          ? 'Offline: emergency history could not be refreshed. Queued SOS requests remain saved on this device.'
+          : err.response?.data?.message || 'Unable to load emergency history. Please retry.'
+      );
     } finally {
       setLoading(false);
     }
@@ -325,6 +332,23 @@ export default function PatientDashboard() {
   return (
     <AppShell title={t('navDashboard')} breadcrumb={['TeleCure', t('rolePatient')]}>
       <div className="space-y-6">
+        {loadError && (
+          <div
+            className="bg-red-50 border border-red-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3"
+            role="alert"
+          >
+            <p className="text-sm text-red-800">{loadError}</p>
+            <button
+              type="button"
+              onClick={loadData}
+              disabled={loading}
+              className="min-h-[40px] px-4 rounded-lg border border-red-300 bg-white text-red-800 text-xs font-semibold disabled:opacity-50"
+            >
+              {loading ? 'Retrying...' : 'Retry'}
+            </button>
+          </div>
+        )}
+
         {/* Offline Queue Amber Banner */}
         {offlineQueue.length > 0 && (
           <div className="bg-amber-50 border border-amber-300 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
