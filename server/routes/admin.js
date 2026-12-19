@@ -18,7 +18,9 @@ function computeAnalytics(emergencies) {
   const total = emergencies.length;
   const resolvedList = emergencies.filter((e) => e.status === 'resolved');
   const fallbackList = emergencies.filter((e) => e.status === 'fallback_108');
-  const activeList = emergencies.filter((e) => !['resolved', 'fallback_108'].includes(e.status));
+  const activeList = emergencies.filter(
+    (e) => !['resolved', 'cancelled', 'fallback_108'].includes(e.status)
+  );
 
   const acceptedDurationsSec = emergencies
     .filter((e) => e.acceptedAt && e.createdAt)

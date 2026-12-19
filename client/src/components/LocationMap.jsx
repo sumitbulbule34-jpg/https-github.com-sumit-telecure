@@ -47,6 +47,7 @@ function MapController({ center, markers }) {
 
 function InteractivePin({ position, interactive, onChange }) {
   const markerRef = useRef(null);
+  const { t } = useLanguage();
 
   useMapEvents({
     click(e) {
@@ -54,7 +55,7 @@ function InteractivePin({ position, interactive, onChange }) {
       onChange({
         lat: Number(e.latlng.lat.toFixed(5)),
         lng: Number(e.latlng.lng.toFixed(5)),
-        address: `Pinned Location (${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)})`
+        address: `${t('pinnedLocation')} (${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)})`
       });
     }
   });
@@ -68,11 +69,11 @@ function InteractivePin({ position, interactive, onChange }) {
         onChange({
           lat: Number(pos.lat.toFixed(5)),
           lng: Number(pos.lng.toFixed(5)),
-          address: `Pinned Location (${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)})`
+          address: `${t('pinnedLocation')} (${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)})`
         });
       }
     }),
-    [onChange]
+    [onChange, t]
   );
 
   return (
@@ -84,9 +85,9 @@ function InteractivePin({ position, interactive, onChange }) {
       icon={MARKER_ICONS.patient}
     >
       <Popup>
-        <div className="text-xs font-semibold">Patient / SOS Location</div>
+        <div className="text-xs font-semibold">{t('patientSosLocation')}</div>
         {interactive && (
-          <div className="text-[11px] text-slate-500">Drag marker or tap map to adjust</div>
+          <div className="text-[11px] text-slate-500">{t('dragMarkerInstruction')}</div>
         )}
       </Popup>
     </Marker>
@@ -122,7 +123,7 @@ export default function LocationMap({
         lat,
         lng,
         type: 'patient',
-        label: location?.address || 'Patient Location'
+        label: location?.address || t('patientLocation')
       }
     ];
     if (secondaryMarker && typeof secondaryMarker.lat === 'number') {
@@ -131,11 +132,11 @@ export default function LocationMap({
         lat: secondaryMarker.lat,
         lng: secondaryMarker.lng,
         type: secondaryMarker.type || 'ambulance',
-        label: secondaryMarker.label || 'Responder'
+        label: secondaryMarker.label || t('responder')
       });
     }
     return list;
-  }, [markers, lat, lng, location?.address, secondaryMarker]);
+  }, [markers, lat, lng, location?.address, secondaryMarker, t]);
 
   const handleUseGps = () => {
     setGpsError('');
@@ -148,7 +149,7 @@ export default function LocationMap({
         handleLocationChange({
           lat: Number(pos.coords.latitude.toFixed(5)),
           lng: Number(pos.coords.longitude.toFixed(5)),
-          address: `GPS Location (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`
+          address: `${t('gpsLocation')} (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`
         });
       },
       () => {
@@ -236,21 +237,21 @@ export default function LocationMap({
           <span className="inline-flex items-center gap-1.5">
             <MapPin className="w-3.5 h-3.5 text-[#0F4C5C] shrink-0" />
             <span>
-              {location?.address || 'Rural Karnataka'} ({lat.toFixed(4)}, {lng.toFixed(4)}) — Drag
-              pin or tap map
+              {location?.address || t('ruralKarnataka')} ({lat.toFixed(4)}, {lng.toFixed(4)}) —{' '}
+              {t('dragPinOrTapMap')}
             </span>
           </span>
         )}
         {showLegend && (
           <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-[#64748B]">
             <span className="inline-flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#DC2626]" /> Patient
+              <span className="w-2.5 h-2.5 rounded-full bg-[#DC2626]" /> {t('mapPatient')}
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#0F4C5C]" /> Doctor
+              <span className="w-2.5 h-2.5 rounded-full bg-[#0F4C5C]" /> {t('mapDoctor')}
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]" /> Ambulance
+              <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]" /> {t('mapAmbulance')}
             </span>
           </div>
         )}

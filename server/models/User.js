@@ -13,7 +13,14 @@ const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    passwordHash: { type: String, required: true },
+    authProvider: { type: String, enum: ['local', 'google'], default: 'local' },
+    googleId: { type: String, default: null },
+    passwordHash: {
+      type: String,
+      required: function () {
+        return this.authProvider !== 'google';
+      }
+    },
     role: {
       type: String,
       enum: ['patient', 'doctor', 'worker', 'admin'],

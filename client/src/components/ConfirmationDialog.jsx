@@ -8,6 +8,7 @@ export default function ConfirmationDialog({
   message,
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
+  busyLabel = 'Processing...',
   tone = 'primary',
   busy = false
 }) {
@@ -35,7 +36,7 @@ export default function ConfirmationDialog({
             onClick={onConfirm}
             className={`min-h-[40px] px-4 rounded-lg text-sm font-semibold transition disabled:opacity-50 ${btnCls}`}
           >
-            {busy ? 'Processing...' : confirmLabel}
+            {busy ? busyLabel : confirmLabel}
           </button>
         </div>
       </div>

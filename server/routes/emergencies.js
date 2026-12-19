@@ -159,6 +159,69 @@ router.get('/:id', authenticate, async (req, res) => {
   }
 });
 
+router.post('/:id/cancel', authenticate, async (req, res) => {
+  try {
+    const emergency = await Emergency.findById(req.params.id);
+    if (!emergency) {
+      return res.status(404).json({ message: 'Emergency not found' });
+    }
+
+    const userId = req.user._id.toString();
+    const isOwner =
+      (req.user.role === 'patient' && emergency.patientId?.toString() === userId) ||
+      (req.user.role === 'worker' &&
+        emergency.createdByRole === 'worker' &&
+        emergency.createdById?.toString() === userId);
+    const isAdmin = req.user.role === 'admin';
+
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({ message: 'Only the request owner or an Admin can cancel this emergency.' });
+    }
+
+    const cancelled = await Emergency.findOneAndUpdate(
+      {
+        _id: emergency._id,
+        status: { $in: ['pending', 'alerted', 'escalated'] },
+        assignedDoctorId: null
+      },
+      {
+        $set: {
+          status: 'cancelled',
+          currentAlertedDoctorId: null,
+          alertExpiresAt: null
+        },
+        $push: {
+          auditTimeline: {
+            event: 'CANCELLED',
+            actorRole: req.user.role,
+            actorName: req.user.name,
+            note: `Emergency request cancelled by ${isAdmin ? 'Admin' : 'its owner'}.`,
+            timestamp: new Date()
+          }
+        }
+      },
+      { new: true }
+    );
+
+    if (!cancelled) {
+      return res.status(409).json({
+        message: 'This request can no longer be cancelled because a doctor accepted it or its status changed.'
+      });
+    }
+
+    const populated = await populateEmergency(cancelled._id);
+    if (emergency.currentAlertedDoctorId) {
+      emitToUser(emergency.currentAlertedDoctorId, 'emergency:updated', { emergency: populated });
+    }
+    broadcastEmergencyUpdate(populated);
+
+    return res.json({ emergency: populated });
+  } catch (err) {
+    console.error('Cancel emergency error:', err);
+    return res.status(500).json({ message: 'Failed to cancel emergency request' });
+  }
+});
+
 /**
  * Atomic Doctor Claim: prevents double-booking via findOneAndUpdate condition.
  */

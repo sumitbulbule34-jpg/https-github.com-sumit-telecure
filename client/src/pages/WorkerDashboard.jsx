@@ -152,14 +152,23 @@ export default function WorkerDashboard() {
   };
 
   const activeCases = useMemo(
-    () => emergencies.filter((e) => e.status !== 'resolved'),
+    () => emergencies.filter((e) => !['resolved', 'cancelled'].includes(e.status)),
     [emergencies]
   );
   const resolvedCases = useMemo(
     () => emergencies.filter((e) => e.status === 'resolved'),
     [emergencies]
   );
-  const displayedCases = caseFilter === 'resolved' ? resolvedCases : activeCases;
+  const cancelledCases = useMemo(
+    () => emergencies.filter((e) => e.status === 'cancelled'),
+    [emergencies]
+  );
+  const displayedCases =
+    caseFilter === 'resolved'
+      ? resolvedCases
+      : caseFilter === 'cancelled'
+      ? cancelledCases
+      : activeCases;
 
   return (
     <AppShell title={t('workerHeader')} breadcrumb={['TeleCure', t('roleWorker')]}>
@@ -356,6 +365,17 @@ export default function WorkerDashboard() {
                   >
                     Resolved ({resolvedCases.length})
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setCaseFilter('cancelled')}
+                    className={`px-3 py-1.5 rounded-md ${
+                      caseFilter === 'cancelled'
+                        ? 'bg-[#0F4C5C] text-white'
+                        : 'text-[#64748B] hover:text-slate-900'
+                    }`}
+                  >
+                    {t('cancelledCases')} ({cancelledCases.length})
+                  </button>
                 </div>
               </div>
 
@@ -363,8 +383,16 @@ export default function WorkerDashboard() {
                 <LoadingState rows={2} />
               ) : displayedCases.length === 0 ? (
                 <EmptyState
-                  title={`No ${caseFilter} assisted cases`}
-                  description="Submitted assisted SOS and simulated SMS/missed-call cases appear here."
+                  title={
+                    caseFilter === 'cancelled'
+                      ? t('noCancelledCases')
+                      : `No ${caseFilter} assisted cases`
+                  }
+                  description={
+                    caseFilter === 'cancelled'
+                      ? t('noCancelledCasesDescription')
+                      : 'Submitted assisted SOS and simulated SMS/missed-call cases appear here.'
+                  }
                 />
               ) : (
                 <div className="space-y-3">
@@ -373,6 +401,11 @@ export default function WorkerDashboard() {
                       key={em._id}
                       emergency={em}
                       onSelectFallback={(item) => setFallbackModalCase(item)}
+                      onEmergencyCancelled={(updated) =>
+                        setEmergencies((prev) =>
+                          prev.map((item) => (item._id === updated._id ? updated : item))
+                        )
+                      }
                     />
                   ))}
                 </div>

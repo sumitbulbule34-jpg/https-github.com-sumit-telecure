@@ -322,7 +322,7 @@ export default function ConsultationRoomPage() {
           <UrgencyBadge urgency={emergency.urgency} />
           <StatusBadge status={emergency.status} />
           <SourceBadge source={emergency.source} />
-          {isDoctorOrAdmin && emergency.status !== 'resolved' && (
+          {isDoctorOrAdmin && !['resolved', 'cancelled'].includes(emergency.status) && (
             <button
               type="button"
               onClick={handleResolveCase}

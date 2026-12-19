@@ -4,27 +4,38 @@ import { Ambulance, ChevronDown, ChevronUp, MapPin, MessageSquare, Stethoscope }
 import { SourceBadge, StatusBadge, UrgencyBadge } from './StatusBadge';
 import EmergencyTimeline from './EmergencyTimeline';
 import { useLanguage } from '../i18n/LanguageContext';
+import CancelEmergencyAction from './CancelEmergencyAction';
 
-function formatElapsedSince(dateStr) {
+function formatElapsedSince(dateStr, t) {
   if (!dateStr) return '';
   const diffMin = Math.max(0, Math.floor((Date.now() - new Date(dateStr).getTime()) / 60000));
-  if (diffMin < 1) return 'Just now';
-  if (diffMin < 60) return `${diffMin}m ago`;
+  if (diffMin < 1) return t('justNow');
+  if (diffMin < 60) return t('minutesAgo', { count: diffMin });
   const hrs = Math.floor(diffMin / 60);
-  return `${hrs}h ${diffMin % 60}m ago`;
+  return t('hoursMinutesAgo', { hours: hrs, minutes: diffMin % 60 });
+}
+
+function formatAmbulanceStatus(status, t) {
+  const statusKey = {
+    requested: 'ambulanceStatusRequested',
+    en_route: 'ambulanceStatusEnRoute',
+    arrived: 'ambulanceStatusArrived'
+  }[status];
+  return statusKey ? t(statusKey) : status.replace('_', ' ');
 }
 
 export default function EmergencyCard({
   emergency,
   showProgressStepper = false,
   actionSlot = null,
-  onSelectFallback = null
+  onSelectFallback = null,
+  onEmergencyCancelled = null
 }) {
   const { t } = useLanguage();
   const [expanded, setExpanded] = useState(false);
 
   const patientName =
-    emergency.patientId?.name || emergency.assistedPatientInfo?.name || 'TeleCure Patient';
+    emergency.patientId?.name || emergency.assistedPatientInfo?.name || t('telecurePatient');
 
   return (
     <div
@@ -46,7 +57,7 @@ export default function EmergencyCard({
           </span>
         </div>
         <span className="text-xs text-[#64748B]" title={new Date(emergency.createdAt).toLocaleString()}>
-          {formatElapsedSince(emergency.createdAt)}
+          {formatElapsedSince(emergency.createdAt, t)}
         </span>
       </div>
 
@@ -74,7 +85,7 @@ export default function EmergencyCard({
       <div className="flex flex-wrap items-center gap-4 text-xs text-[#64748B]">
         <span className="inline-flex items-center gap-1">
           <MapPin className="w-3.5 h-3.5 text-[#0F4C5C]" />
-          {emergency.location?.address || 'Rural Karnataka'}
+          {emergency.location?.address || t('ruralKarnataka')}
         </span>
         {emergency.assignedDoctorId && (
           <span className="inline-flex items-center gap-1 font-semibold text-[#0F4C5C]">
@@ -91,7 +102,7 @@ export default function EmergencyCard({
             {emergency.ambulance.vehicleNumber} ({emergency.ambulance.driverName})
           </span>
           <span className="px-2 py-0.5 rounded-full bg-white border border-teal-300 font-bold uppercase text-[10px] text-[#0F4C5C]">
-            {emergency.ambulance.status.replace('_', ' ')}
+            {formatAmbulanceStatus(emergency.ambulance.status, t)}
           </span>
         </div>
       )}
@@ -99,27 +110,30 @@ export default function EmergencyCard({
       {emergency.status === 'fallback_108' && onSelectFallback && (
         <div className="p-3 rounded-lg bg-red-50 border border-red-200 flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-semibold text-red-900">
-            No doctor responded within timeout — Call 108 &amp; apply First Aid.
+            {t('fallbackCardMessage')}
           </span>
           <button
             type="button"
             onClick={() => onSelectFallback(emergency)}
             className="px-3 py-1.5 rounded-lg bg-[#DC2626] hover:bg-red-700 text-white text-xs font-bold"
           >
-            108 Guidance
+            {t('fallbackGuidance')}
           </button>
         </div>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
         <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to={`/consultation/${emergency._id}`}
-            className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#0F4C5C] hover:bg-[#164E63] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition"
-          >
-            <MessageSquare className="w-3.5 h-3.5" />
-            {t('openConsultation')}
-          </Link>
+          {emergency.status !== 'cancelled' && (
+            <Link
+              to={`/consultation/${emergency._id}`}
+              className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#0F4C5C] hover:bg-[#164E63] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition"
+            >
+              <MessageSquare className="w-3.5 h-3.5" />
+              {t('openConsultation')}
+            </Link>
+          )}
+          <CancelEmergencyAction emergency={emergency} onCancelled={onEmergencyCancelled} />
           {actionSlot}
         </div>
 

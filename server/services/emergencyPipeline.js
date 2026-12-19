@@ -63,7 +63,11 @@ export async function routeToNextDoctorOrFallback(
 ) {
   const emergency = await Emergency.findById(emergencyId);
   if (!emergency) return null;
-  if (['accepted', 'in_consultation', 'resolved', 'fallback_108'].includes(emergency.status)) {
+  if (
+    ['accepted', 'in_consultation', 'resolved', 'cancelled', 'fallback_108'].includes(
+      emergency.status
+    )
+  ) {
     return populateEmergency(emergencyId);
   }
 
@@ -104,7 +108,9 @@ export async function routeToNextDoctorOrFallback(
       { new: true }
     );
 
-    const populated = await populateEmergency(updated ? updated._id : emergency._id);
+    if (!updated) return populateEmergency(emergency._id);
+
+    const populated = await populateEmergency(updated._id);
 
     emitToUser(doctor._id, 'emergency:alert', {
       emergency: populated,
@@ -141,7 +147,9 @@ export async function routeToNextDoctorOrFallback(
     { new: true }
   );
 
-  const populated = await populateEmergency(fallback ? fallback._id : emergency._id);
+  if (!fallback) return populateEmergency(emergency._id);
+
+  const populated = await populateEmergency(fallback._id);
   emitToRole('admin', 'emergency:fallback_108', { emergency: populated });
   if (populated?.patientId) {
     emitToUser(populated.patientId._id || populated.patientId, 'emergency:fallback_108', {

@@ -1,14 +1,29 @@
 import { Check, Clock, PhoneCall } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 
-const STATUS_ORDER = [
-  'pending',
-  'finding',
-  'alerted',
-  'accepted',
-  'in_consultation',
-  'resolved'
-];
+const EVENT_LABEL_KEYS = {
+  CREATED: 'eventCreated',
+  ALERTED: 'eventAlerted',
+  ESCALATED: 'statusEscalated',
+  ACCEPTED: 'statusDoctorAccepted',
+  DECLINED: 'eventDeclined',
+  CONSULTATION_STARTED: 'eventConsultationStarted',
+  RESOLVED: 'statusResolved',
+  PRESCRIPTION_ISSUED: 'eventPrescriptionIssued',
+  AMBULANCE_REQUESTED: 'eventAmbulanceRequested',
+  ALERT_TIMEOUT: 'eventAlertTimeout',
+  FALLBACK_108: 'statusFallback108',
+  DEMO_FALLBACK_108: 'statusFallback108',
+  CANCELLED: 'statusCancelled'
+};
+
+const ACTOR_ROLE_KEYS = {
+  patient: 'rolePatient',
+  doctor: 'roleDoctor',
+  worker: 'roleWorker',
+  admin: 'roleAdmin',
+  system: 'roleSystem'
+};
 
 function getStepIndex(status) {
   switch (status) {
@@ -32,6 +47,13 @@ function getStepIndex(status) {
 
 export function EmergencyProgressSteps({ status }) {
   const { t } = useLanguage();
+  if (status === 'cancelled') {
+    return (
+      <div className="text-sm font-semibold text-slate-700" role="status">
+        {t('statusCancelled')}
+      </div>
+    );
+  }
   const activeIndex = getStepIndex(status);
   const isFallback = status === 'fallback_108';
 
@@ -93,12 +115,14 @@ export function EmergencyProgressSteps({ status }) {
 }
 
 export default function EmergencyTimeline({ timeline = [], status, showStepper = false }) {
+  const { t } = useLanguage();
+
   return (
     <div className="space-y-4">
       {showStepper && status && <EmergencyProgressSteps status={status} />}
 
       {!timeline || timeline.length === 0 ? (
-        <p className="text-xs text-[#64748B]">No timeline events recorded yet.</p>
+        <p className="text-xs text-[#64748B]">{t('noTimelineEvents')}</p>
       ) : (
         <ol className="relative border-s-2 border-[#E2E8F0] ms-3 space-y-3">
           {timeline.map((entry, idx) => {
@@ -123,15 +147,23 @@ export default function EmergencyTimeline({ timeline = [], status, showStepper =
                 <div className="bg-slate-50 border border-[#E2E8F0] rounded-lg p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800">
-                      {entry.event.replace(/_/g, ' ')}
+                      {EVENT_LABEL_KEYS[entry.event]
+                        ? t(EVENT_LABEL_KEYS[entry.event])
+                        : entry.event.replace(/_/g, ' ')}
                     </span>
                     <span className="text-[11px] text-[#64748B]">
                       {entry.timestamp ? new Date(entry.timestamp).toLocaleTimeString() : ''}
                     </span>
                   </div>
-                  <p className="text-xs text-[#334155] mt-1 leading-relaxed">{entry.note}</p>
+                  <p className="text-xs text-[#334155] mt-1 leading-relaxed">
+                    {entry.event === 'CANCELLED' ? t('cancelRequestAuditNote') : entry.note}
+                  </p>
                   <p className="text-[11px] text-[#64748B] mt-1">
-                    {entry.actorName} ({entry.actorRole})
+                    {`${entry.actorName} (${
+                      ACTOR_ROLE_KEYS[entry.actorRole]
+                        ? t(ACTOR_ROLE_KEYS[entry.actorRole])
+                        : entry.actorRole
+                    })`}
                   </p>
                 </div>
               </li>

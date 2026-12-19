@@ -51,6 +51,19 @@ export function AuthProvider({ children }) {
     return res.data.user;
   };
 
+  const loginWithGoogle = async (credential) => {
+    const res = await api.post('/auth/google', { credential });
+    if (res.data.user?.role !== 'patient') {
+      throw new Error('Google Sign-In is only available for patient accounts.');
+    }
+    localStorage.setItem('telecure_token', res.data.token);
+    localStorage.setItem('telecure_user', JSON.stringify(res.data.user));
+    setToken(res.data.token);
+    setUser(res.data.user);
+    connectSocket(res.data.token);
+    return res.data.user;
+  };
+
   const register = async (payload) => {
     const res = await api.post('/auth/register', payload);
     localStorage.setItem('telecure_token', res.data.token);
@@ -78,7 +91,9 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ token, user, setUser, loading, login, register, logout, refreshUser }}>
+    <AuthContext.Provider
+      value={{ token, user, setUser, loading, login, loginWithGoogle, register, logout, refreshUser }}
+    >
       {children}
     </AuthContext.Provider>
   );

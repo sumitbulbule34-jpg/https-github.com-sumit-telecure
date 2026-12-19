@@ -15,8 +15,8 @@ export default function Fallback108Modal({ emergency, onClose }) {
             <div>
               <h2 className="text-lg sm:text-xl font-bold">{t('fallback108Title')}</h2>
               <p className="text-xs text-red-100">
-                Case ID: {emergency._id?.slice(-6).toUpperCase()} •{' '}
-                {emergency.location?.address || 'Rural Karnataka'}
+                {t('caseId')}: {emergency._id?.slice(-6).toUpperCase()} •{' '}
+                {emergency.location?.address || t('ruralKarnataka')}
               </p>
             </div>
           </div>
@@ -25,7 +25,7 @@ export default function Fallback108Modal({ emergency, onClose }) {
               type="button"
               onClick={onClose}
               className="p-2 rounded-lg bg-white/15 hover:bg-white/25"
-              aria-label="Close"
+              aria-label={t('close')}
             >
               <X className="w-5 h-5" />
             </button>
@@ -47,7 +47,7 @@ export default function Fallback108Modal({ emergency, onClose }) {
 
           <div className="space-y-3">
             <h3 className="text-sm font-bold uppercase tracking-wider text-slate-700">
-              Immediate Bystander First-Aid Guidance
+              {t('immediateFirstAidGuidance')}
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-64 overflow-y-auto pr-1">
               {FIRST_AID_CARDS.map((card) => (
@@ -55,7 +55,9 @@ export default function Fallback108Modal({ emergency, onClose }) {
                   key={card.id}
                   className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-slate-800 whitespace-pre-line"
                 >
-                  <div className="font-bold text-amber-950 mb-1">{card.title}</div>
+                  <div className="font-bold text-amber-950 mb-1">
+                    {t(`firstAidTitle_${card.id}`)}
+                  </div>
                   {card.steps}
                 </div>
               ))}

@@ -19,7 +19,7 @@ import api from '../services/api';
 import { getSocket } from '../services/socket';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useToast } from '../context/ToastContext';
-import { FIRST_AID_CARDS, KARNATAKA_PRESETS } from '../utils/constants';
+import { FIRST_AID_CARDS, KARNATAKA_PRESETS, SYMPTOM_CARDS } from '../utils/constants';
 import {
   enqueueOfflineSos,
   getOfflineQueue,
@@ -31,6 +31,7 @@ import SOSButton from '../components/SOSButton';
 import SymptomCardGrid from '../components/SymptomCardGrid';
 import LocationMap from '../components/LocationMap';
 import EmergencyCard from '../components/EmergencyCard';
+import CancelEmergencyAction from '../components/CancelEmergencyAction';
 import EmergencyTimeline from '../components/EmergencyTimeline';
 import { StatusBadge, UrgencyBadge } from '../components/StatusBadge';
 import Fallback108Modal from '../components/Fallback108Modal';
@@ -55,6 +56,15 @@ function haversineKmClient(lat1, lng1, lat2, lng2) {
   return Math.round(6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
 }
 
+function formatAmbulanceStatus(status, t) {
+  const statusKey = {
+    requested: 'ambulanceStatusRequested',
+    en_route: 'ambulanceStatusEnRoute',
+    arrived: 'ambulanceStatusArrived'
+  }[status];
+  return statusKey ? t(statusKey) : status.replace('_', ' ');
+}
+
 export default function PatientDashboard() {
   const { t } = useLanguage();
   const { pushToast } = useToast();
@@ -73,7 +83,7 @@ export default function PatientDashboard() {
   const [emergencies, setEmergencies] = useState([]);
   const [prescriptions, setPrescriptions] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
+  const [loadError, setLoadError] = useState(null);
   const [offlineQueue, setOfflineQueue] = useState(() => getOfflineQueue());
   const [flushing, setFlushing] = useState(false);
   const [fallbackModalCase, setFallbackModalCase] = useState(null);
@@ -87,12 +97,12 @@ export default function PatientDashboard() {
       ]);
       setEmergencies(emRes.data.emergencies || []);
       setPrescriptions(rxRes.data.prescriptions || []);
-      setLoadError('');
+      setLoadError(null);
     } catch (err) {
       setLoadError(
-        !navigator.onLine
-          ? 'Offline: emergency history could not be refreshed. Queued SOS requests remain saved on this device.'
-          : err.response?.data?.message || 'Unable to load emergency history. Please retry.'
+        err.response?.data?.message
+          ? { message: err.response.data.message }
+          : { key: navigator.onLine ? 'patientLoadError' : 'patientOfflineLoadError' }
       );
     } finally {
       setLoading(false);
@@ -116,14 +126,14 @@ export default function PatientDashboard() {
     setOfflineQueue(getOfflineQueue());
     if (sentCount > 0) {
       pushToast({
-        title: 'Offline SOS Synced',
-        message: `${sentCount} queued SOS request(s) sent automatically.`,
+        title: t('offlineSosSyncedTitle'),
+        message: t('queuedSosRequestsSent', { count: sentCount }),
         type: 'success'
       });
       loadData();
     }
     setFlushing(false);
-  }, [loadData, pushToast]);
+  }, [loadData, pushToast, t]);
 
   useEffect(() => {
     loadData();
@@ -159,8 +169,8 @@ export default function PatientDashboard() {
       handleUpdate({ emergency });
       setFallbackModalCase(emergency);
       pushToast({
-        title: '108 Fallback Activated',
-        message: 'No doctor responded within 20s. Please call 108 immediately.',
+        title: t('fallbackActivatedTitle'),
+        message: t('fallbackActivatedMessage'),
         type: 'error'
       });
     };
@@ -171,7 +181,7 @@ export default function PatientDashboard() {
         prev.map((e) => (e._id === ambulance.emergencyId ? { ...e, ambulance } : e))
       );
       pushToast({
-        title: 'Ambulance Update',
+        title: t('ambulanceUpdateTitle'),
         message: `${ambulance.vehicleNumber} is now ${ambulance.status.replace('_', ' ')}`,
         type: 'info'
       });
@@ -181,8 +191,8 @@ export default function PatientDashboard() {
       if (!prescription) return;
       setPrescriptions((prev) => [prescription, ...prev.filter((p) => p._id !== prescription._id)]);
       pushToast({
-        title: 'New Prescription Issued',
-        message: `Verification code: ${prescription.verificationCode}`,
+        title: t('newPrescriptionTitle'),
+        message: `${t('verificationCodePrefix')}: ${prescription.verificationCode}`,
         type: 'success'
       });
     };
@@ -198,7 +208,7 @@ export default function PatientDashboard() {
       socket.off('ambulance:updated', handleAmbulance);
       socket.off('prescription:created', handlePrescription);
     };
-  }, [pushToast]);
+  }, [pushToast, t]);
 
   const toggleTag = (tagId) => {
     setSelectedTags((prev) =>
@@ -210,12 +220,27 @@ export default function PatientDashboard() {
     () => [selectedTags.join(', '), symptomsText.trim()].filter(Boolean).join(' — '),
     [selectedTags, symptomsText]
   );
+  const displaySymptoms = useMemo(
+    () =>
+      [
+        selectedTags
+          .map((tag) => {
+            const card = SYMPTOM_CARDS.find((item) => item.id === tag);
+            return card ? t(card.labelKey) : tag;
+          })
+          .join(', '),
+        symptomsText.trim()
+      ]
+        .filter(Boolean)
+        .join(' — '),
+    [selectedTags, symptomsText, t]
+  );
 
   const handleSubmitSos = async () => {
     if (!combinedSymptoms) {
       pushToast({
-        title: 'Symptoms needed',
-        message: 'Please select at least one symptom card or enter details.',
+        title: t('requiredSymptomsTitle'),
+        message: t('requiredSymptomsMessage'),
         type: 'warning',
         recordNotification: false
       });
@@ -246,8 +271,8 @@ export default function PatientDashboard() {
       setSearchParams({});
       setTimeout(() => setSosJustConfirmed(false), 3000);
       pushToast({
-        title: 'SOS Dispatched',
-        message: 'Nearest verified doctor is being alerted.',
+        title: t('sosDispatchedTitle'),
+        message: t('sosDispatchedMessage'),
         type: 'success'
       });
       if (created.status === 'fallback_108') {
@@ -262,14 +287,14 @@ export default function PatientDashboard() {
         setWizardStep(0);
         setSearchParams({});
         pushToast({
-          title: 'Queued Offline',
+          title: t('queuedOfflineTitle'),
           message: t('offlineBanner'),
           type: 'warning'
         });
       } else {
         pushToast({
-          title: 'SOS Failed',
-          message: err.response?.data?.message || 'Unable to dispatch SOS request.',
+          title: t('sosFailedTitle'),
+          message: err.response?.data?.message || t('sosFailedMessage'),
           type: 'error',
           recordNotification: false
         });
@@ -280,7 +305,7 @@ export default function PatientDashboard() {
   };
 
   const activeEmergency = useMemo(
-    () => emergencies.find((e) => e.status !== 'resolved') || null,
+    () => emergencies.find((e) => !['resolved', 'cancelled'].includes(e.status)) || null,
     [emergencies]
   );
 
@@ -292,7 +317,7 @@ export default function PatientDashboard() {
         lat: activeEmergency.location?.lat,
         lng: activeEmergency.location?.lng,
         type: 'patient',
-        label: 'Patient Location',
+        label: t('patientLocation'),
         sublabel: activeEmergency.location?.address
       }
     ];
@@ -313,11 +338,11 @@ export default function PatientDashboard() {
         lng: activeEmergency.ambulance.currentLocation.lng,
         type: 'ambulance',
         label: `Ambulance ${activeEmergency.ambulance.vehicleNumber}`,
-        sublabel: activeEmergency.ambulance.status.replace('_', ' ')
+        sublabel: formatAmbulanceStatus(activeEmergency.ambulance.status, t)
       });
     }
     return list;
-  }, [activeEmergency]);
+  }, [activeEmergency, t]);
 
   const estimatedDistanceKm = useMemo(() => {
     if (!activeEmergency?.assignedDoctorId?.location) return null;
@@ -337,14 +362,14 @@ export default function PatientDashboard() {
             className="bg-red-50 border border-red-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3"
             role="alert"
           >
-            <p className="text-sm text-red-800">{loadError}</p>
+            <p className="text-sm text-red-800">{loadError.message || t(loadError.key)}</p>
             <button
               type="button"
               onClick={loadData}
               disabled={loading}
               className="min-h-[40px] px-4 rounded-lg border border-red-300 bg-white text-red-800 text-xs font-semibold disabled:opacity-50"
             >
-              {loading ? 'Retrying...' : 'Retry'}
+              {loading ? t('retrying') : t('retry')}
             </button>
           </div>
         )}
@@ -380,7 +405,7 @@ export default function PatientDashboard() {
           <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-center gap-3">
             <CheckCircle2 className="w-5 h-5 text-[#16A34A] shrink-0" />
             <div className="text-sm font-semibold text-emerald-900">
-              Emergency request received — tracking live doctor matching below.
+              {t('sosConfirmedBanner')}
             </div>
           </div>
         )}
@@ -409,7 +434,7 @@ export default function PatientDashboard() {
                     className="inline-flex items-center gap-1.5 font-semibold text-[#DC2626] hover:underline"
                   >
                     <PhoneCall className="w-3.5 h-3.5" />
-                    Direct 108 Ambulance Helpline
+                    {t('direct108Helpline')}
                   </a>
                   <span>•</span>
                   <button
@@ -417,7 +442,7 @@ export default function PatientDashboard() {
                     onClick={() => setSearchParams({ tab: 'cases' })}
                     className="font-semibold text-[#0F4C5C] hover:underline"
                   >
-                    View {emergencies.length} Emergency Record(s)
+                    {t('viewEmergencyRecords', { count: emergencies.length })}
                   </button>
                 </div>
               </section>
@@ -513,8 +538,8 @@ export default function PatientDashboard() {
                           onClick={() => {
                             if (!combinedSymptoms) {
                               pushToast({
-                                title: 'Select a symptom',
-                                message: 'Tap at least one symptom card or type details to continue.',
+                                title: t('selectSymptomToastTitle'),
+                                message: t('selectSymptomToastMessage'),
                                 type: 'warning',
                                 recordNotification: false
                               });
@@ -576,14 +601,14 @@ export default function PatientDashboard() {
                       <div className="bg-[#F5F8FA] border border-[#E2E8F0] rounded-xl p-4 sm:p-5 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
-                            Emergency Summary
+                            {t('emergencySummary')}
                           </span>
                           <UrgencyBadge urgency={urgency} />
                         </div>
                         <div>
-                          <div className="text-xs text-[#64748B]">Reported Symptoms</div>
+                          <div className="text-xs text-[#64748B]">{t('reportedSymptoms')}</div>
                           <div className="text-base font-bold text-slate-900 mt-0.5">
-                            {combinedSymptoms}
+                            {displaySymptoms}
                           </div>
                         </div>
                         <div className="flex items-start gap-2 text-xs text-slate-700 pt-1">
@@ -669,7 +694,9 @@ export default function PatientDashboard() {
                           key={card.id}
                           className="bg-white rounded-lg border border-red-200 p-3 text-xs text-slate-800 whitespace-pre-line"
                         >
-                          <div className="font-bold text-red-900 mb-1">{card.title}</div>
+                          <div className="font-bold text-red-900 mb-1">
+                            {t(`firstAidTitle_${card.id}`)}
+                          </div>
                           {card.steps}
                         </div>
                       ))}
@@ -695,7 +722,7 @@ export default function PatientDashboard() {
                                 Dr. {activeEmergency.assignedDoctorId.name}
                               </div>
                               <div className="text-xs text-[#64748B]">
-                                {activeEmergency.assignedDoctorId.specialization || 'Physician'} •{' '}
+                                {activeEmergency.assignedDoctorId.specialization || t('physician')} •{' '}
                                 {activeEmergency.assignedDoctorId.registrationNo}
                               </div>
                             </div>
@@ -709,8 +736,8 @@ export default function PatientDashboard() {
                       ) : (
                         <div className="text-sm font-medium text-slate-700">
                           {activeEmergency.status === 'fallback_108'
-                            ? 'No online doctor accepted — 108 emergency guidance active.'
-                            : 'Searching and alerting nearest online verified doctor...'}
+                            ? t('noDoctorAccepted')
+                            : t('searchingNearestDoctor')}
                         </div>
                       )}
                     </div>
@@ -730,7 +757,7 @@ export default function PatientDashboard() {
                           </div>
                         </div>
                         <span className="px-2.5 py-1 rounded-full bg-white border border-teal-300 text-xs font-bold uppercase text-[#0F4C5C]">
-                          {activeEmergency.ambulance.status.replace('_', ' ')}
+                          {formatAmbulanceStatus(activeEmergency.ambulance.status, t)}
                         </span>
                       </div>
                     )}
@@ -743,6 +770,14 @@ export default function PatientDashboard() {
                         <MessageSquare className="w-4 h-4" />
                         {t('openConsultation')}
                       </Link>
+                      <CancelEmergencyAction
+                        emergency={activeEmergency}
+                        onCancelled={(updated) =>
+                          setEmergencies((prev) =>
+                            prev.map((item) => (item._id === updated._id ? updated : item))
+                          )
+                        }
+                      />
                     </div>
 
                     <div className="pt-2">
@@ -775,8 +810,8 @@ export default function PatientDashboard() {
               <LoadingState rows={2} />
             ) : emergencies.length === 0 ? (
               <EmptyState
-                title="No emergency cases yet"
-                description="Use the SOS button whenever you or a family member need urgent medical advice."
+                title={t('noEmergencyCases')}
+                description={t('noEmergencyCasesDescription')}
               />
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -786,6 +821,11 @@ export default function PatientDashboard() {
                     emergency={em}
                     showProgressStepper
                     onSelectFallback={(item) => setFallbackModalCase(item)}
+                    onEmergencyCancelled={(updated) =>
+                      setEmergencies((prev) =>
+                        prev.map((item) => (item._id === updated._id ? updated : item))
+                      )
+                    }
                   />
                 ))}
               </div>
@@ -800,8 +840,8 @@ export default function PatientDashboard() {
             {prescriptions.length === 0 ? (
               <EmptyState
                 icon={FileText}
-                title="No digital prescriptions yet"
-                description="QR-verified prescriptions issued after consultations will appear here."
+                title={t('noDigitalPrescriptions')}
+                description={t('noDigitalPrescriptionsDescription')}
               />
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -821,8 +861,8 @@ export default function PatientDashboard() {
                     <div>
                       <div className="text-sm font-bold text-slate-900">{rx.diagnosis}</div>
                       <div className="text-xs text-[#64748B] mt-0.5">
-                        Dr. {rx.doctorId?.name || 'Clinician'} • {rx.medicines?.length || 0}{' '}
-                        medicine(s)
+                        Dr. {rx.doctorId?.name || t('physician')} • {rx.medicines?.length || 0}{' '}
+                        {t('medicines')}
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-2 pt-1">

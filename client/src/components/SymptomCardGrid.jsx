@@ -60,7 +60,7 @@ export default function SymptomCardGrid({ selectedTags = [], onToggle }) {
               </div>
               {card.redFlag && (
                 <span className="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-red-100 text-[#DC2626]">
-                  Urgent
+                  {t('urgent')}
                 </span>
               )}
             </div>

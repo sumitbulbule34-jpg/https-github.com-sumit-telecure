@@ -51,6 +51,7 @@ const emergencySchema = new mongoose.Schema({
       'accepted',
       'in_consultation',
       'resolved',
+      'cancelled',
       'fallback_108'
     ],
     default: 'pending'

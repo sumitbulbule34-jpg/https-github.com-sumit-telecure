@@ -491,6 +491,11 @@ export default function AdminDashboard() {
                       key={em._id}
                       emergency={em}
                       onSelectFallback={(item) => setFallbackModalCase(item)}
+                      onEmergencyCancelled={(updated) =>
+                        setEmergencies((prev) =>
+                          prev.map((item) => (item._id === updated._id ? updated : item))
+                        )
+                      }
                     />
                   ))
                 )}

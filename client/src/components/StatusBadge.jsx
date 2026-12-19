@@ -9,7 +9,8 @@ import {
   PhoneMissed,
   Radio,
   ShieldAlert,
-  Stethoscope
+  Stethoscope,
+  XCircle
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -76,6 +77,11 @@ export function StatusBadge({ status }) {
       cls: 'bg-emerald-50 text-[#16A34A] border-emerald-300',
       icon: CheckCircle2,
       labelKey: 'statusResolved'
+    },
+    cancelled: {
+      cls: 'bg-slate-100 text-slate-700 border-slate-300',
+      icon: XCircle,
+      labelKey: 'statusCancelled'
     },
     fallback_108: {
       cls: 'bg-red-600 text-white border-red-700',

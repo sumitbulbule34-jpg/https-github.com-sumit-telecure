@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { GoogleLogin } from '@react-oauth/google';
 import {
   ChevronDown,
   ChevronUp,
@@ -22,36 +23,36 @@ import Modal from '../components/Modal';
 
 const DEMO_GROUPS = [
   {
-    role: 'Patient',
+    roleKey: 'rolePatient',
     accounts: [
-      { label: 'Lakshmi Devi', email: 'patient@telecure.in', note: 'Yelahanka' }
+      { label: 'Lakshmi Devi', email: 'patient@telecure.in', noteKey: 'demoLocationYelahanka' }
     ]
   },
   {
-    role: 'Doctor',
+    roleKey: 'roleDoctor',
     accounts: [
-      { label: 'Dr. Meera Nair', email: 'dr.meera@telecure.in', note: 'Verified • Nearest' },
-      { label: 'Dr. Arjun Gowda', email: 'dr.arjun@telecure.in', note: 'Verified • Backup' },
-      { label: 'Dr. Kavya Rao', email: 'dr.kavya@telecure.in', note: 'Unverified Demo' }
+      { label: 'Dr. Meera Nair', email: 'dr.meera@telecure.in', noteKey: 'demoVerifiedNearest' },
+      { label: 'Dr. Arjun Gowda', email: 'dr.arjun@telecure.in', noteKey: 'demoVerifiedBackup' },
+      { label: 'Dr. Kavya Rao', email: 'dr.kavya@telecure.in', noteKey: 'demoUnverified' }
     ]
   },
   {
-    role: 'Health Worker',
+    roleKey: 'roleWorker',
     accounts: [
-      { label: 'Savitha (ASHA)', email: 'worker@telecure.in', note: 'Devanahalli PHC' }
+      { label: 'Savitha (ASHA)', email: 'worker@telecure.in', noteKey: 'demoLocationDevanahalliPhc' }
     ]
   },
   {
-    role: 'Admin',
+    roleKey: 'roleAdmin',
     accounts: [
-      { label: 'Dr. Ramesh Kulkarni', email: 'admin@telecure.in', note: 'District HQ' }
+      { label: 'Dr. Ramesh Kulkarni', email: 'admin@telecure.in', noteKey: 'demoLocationDistrictHq' }
     ]
   }
 ];
 
 export default function LoginPage() {
-  const { login } = useAuth();
-  const { t } = useLanguage();
+  const { login, loginWithGoogle } = useAuth();
+  const { lang, t } = useLanguage();
   const { pushToast } = useToast();
   const navigate = useNavigate();
 
@@ -65,8 +66,10 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [showDemo, setShowDemo] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   const isDemoMode = import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO === 'true';
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
 
   const performLogin = async (loginEmail, loginPassword) => {
     setBusy(true);
@@ -79,14 +82,14 @@ export default function LoginPage() {
         localStorage.removeItem('telecure_remember_email');
       }
       pushToast({
-        title: 'Signed in',
-        message: `Welcome back, ${user.name}`,
+        title: t('signedInTitle'),
+        message: `${t('welcomeBack')}, ${user.name}`,
         type: 'success',
         recordNotification: false
       });
       navigate(`/${user.role}`);
     } catch (err) {
-      setError(err.response?.data?.message || 'Unable to sign in. Verify email and password.');
+      setError(err.response?.data?.message || t('signInError'));
     } finally {
       setBusy(false);
     }
@@ -101,6 +104,43 @@ export default function LoginPage() {
     setEmail(demoEmail);
     setPassword('Password@123');
     performLogin(demoEmail, 'Password@123');
+  };
+
+  const handleGoogleSuccess = async ({ credential }) => {
+    if (!credential) {
+      setError(t('googleCredentialMissing'));
+      return;
+    }
+
+    setGoogleBusy(true);
+    setError('');
+    try {
+      const user = await loginWithGoogle(credential);
+      pushToast({
+        title: t('signedInTitle'),
+        message: `${t('welcomeBack')}, ${user.name}`,
+        type: 'success',
+        recordNotification: false
+      });
+      navigate('/patient');
+    } catch (err) {
+      const message =
+        err.response?.status === 403
+          ? t('googlePatientOnly')
+          : err.response?.status === 503
+          ? t('googleSignInNotConfigured')
+          : err.response?.status === 401
+          ? t('googleInvalidCredential')
+          : err.response?.data?.message || t('googleSignInFailed');
+      setError(message);
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
+
+  const handleGoogleError = () => {
+    setGoogleBusy(false);
+    setError(t('googlePopupError'));
   };
 
   return (
@@ -140,32 +180,31 @@ export default function LoginPage() {
 
             <div className="space-y-4">
               <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-                Faster Rural Emergency Triage &amp; Verified Telemedicine.
+                {t('loginHeroTitle')}
               </h1>
               <p className="text-sm sm:text-base text-teal-100 leading-relaxed">
-                Connecting patients, ASHA health workers, verified doctors, and 108 ambulance
-                dispatch across rural Karnataka with sub-minute escalation and offline resilience.
+                {t('loginHeroDescription')}
               </p>
             </div>
 
             {/* Clean SaaS Dispatch Flow Preview Card */}
             <div className="bg-white/10 border border-white/15 rounded-xl p-5 space-y-3">
               <div className="flex items-center justify-between text-xs font-semibold text-teal-200 uppercase tracking-wider">
-                <span>Live Dispatch Pipeline</span>
-                <span>20s Escalation SLA</span>
+                <span>{t('liveDispatchPipeline')}</span>
+                <span>{t('escalationSla')}</span>
               </div>
               <div className="grid grid-cols-3 gap-2.5 text-xs">
                 <div className="bg-white/10 rounded-lg p-3">
-                  <div className="font-bold text-white">1. Red-Flag Triage</div>
-                  <div className="text-teal-100 mt-1">Auto-detects critical symptoms</div>
+                  <div className="font-bold text-white">{t('redFlagTriage')}</div>
+                  <div className="text-teal-100 mt-1">{t('detectCriticalSymptoms')}</div>
                 </div>
                 <div className="bg-white/10 rounded-lg p-3">
-                  <div className="font-bold text-white">2. Nearest Doctor</div>
-                  <div className="text-teal-100 mt-1">Haversine match &amp; atomic claim</div>
+                  <div className="font-bold text-white">{t('nearestDoctor')}</div>
+                  <div className="text-teal-100 mt-1">{t('atomicDoctorClaim')}</div>
                 </div>
                 <div className="bg-white/10 rounded-lg p-3">
-                  <div className="font-bold text-white">3. 108 &amp; QR Rx</div>
-                  <div className="text-teal-100 mt-1">Ambulance link &amp; verified Rx</div>
+                  <div className="font-bold text-white">{t('ambulanceAndPrescription')}</div>
+                  <div className="text-teal-100 mt-1">{t('verifiedAmbulancePrescription')}</div>
                 </div>
               </div>
             </div>
@@ -176,22 +215,22 @@ export default function LoginPage() {
             <div className="flex items-start gap-2.5">
               <Users className="w-4 h-4 text-teal-200 shrink-0 mt-0.5" />
               <div className="text-xs">
-                <div className="font-semibold text-white">Community-focused</div>
-                <div className="text-teal-200">Built for rural &amp; ASHA care</div>
+                <div className="font-semibold text-white">{t('communityFocused')}</div>
+                <div className="text-teal-200">{t('ruralAshaCare')}</div>
               </div>
             </div>
             <div className="flex items-start gap-2.5">
               <ShieldCheck className="w-4 h-4 text-teal-200 shrink-0 mt-0.5" />
               <div className="text-xs">
-                <div className="font-semibold text-white">Verified network</div>
-                <div className="text-teal-200">KMC-approved clinicians</div>
+                <div className="font-semibold text-white">{t('verifiedNetwork')}</div>
+                <div className="text-teal-200">{t('kmcApprovedClinicians')}</div>
               </div>
             </div>
             <div className="flex items-start gap-2.5">
               <MapPin className="w-4 h-4 text-teal-200 shrink-0 mt-0.5" />
               <div className="text-xs">
-                <div className="font-semibold text-white">Location-aware</div>
-                <div className="text-teal-200">Nearest response routing</div>
+                <div className="font-semibold text-white">{t('locationAware')}</div>
+                <div className="text-teal-200">{t('nearestResponseRouting')}</div>
               </div>
             </div>
           </div>
@@ -203,10 +242,10 @@ export default function LoginPage() {
             <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6 sm:p-8 space-y-5">
               <div>
                 <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
-                  Sign in to TeleCure
+                  {t('loginHeading')}
                 </h2>
                 <p className="text-sm text-[#64748B] mt-1">
-                  Access your patient, clinician, ASHA worker, or operations portal.
+                  {t('loginDescription')}
                 </p>
               </div>
 
@@ -219,7 +258,7 @@ export default function LoginPage() {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label htmlFor="login-email" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Email Address
+                    {t('emailAddress')}
                   </label>
                   <input
                     id="login-email"
@@ -235,7 +274,7 @@ export default function LoginPage() {
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label htmlFor="login-password" className="block text-xs font-semibold text-slate-700">
-                      Password
+                      {t('password')}
                     </label>
                     <button
                       type="button"
@@ -244,7 +283,7 @@ export default function LoginPage() {
                       }}
                       className="text-xs font-medium text-[#0F4C5C] hover:underline"
                     >
-                      Forgot password?
+                      {t('forgotPassword')}
                     </button>
                   </div>
                   <div className="relative">
@@ -254,13 +293,13 @@ export default function LoginPage() {
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Enter your password"
+                      placeholder={t('enterPassword')}
                       className="w-full h-11 pl-3.5 pr-11 rounded-lg border border-[#E2E8F0] text-sm text-slate-900 bg-white focus:border-[#0F4C5C]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-label={showPassword ? t('hidePassword') : t('showPassword')}
                       className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded text-slate-400 hover:text-slate-700"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -275,7 +314,7 @@ export default function LoginPage() {
                     onChange={(e) => setRememberMe(e.target.checked)}
                     className="rounded border-slate-300 text-[#0F4C5C]"
                   />
-                  <span>Remember my email on this device</span>
+                  <span>{t('rememberEmail')}</span>
                 </label>
 
                 <button
@@ -284,12 +323,41 @@ export default function LoginPage() {
                   className="w-full h-11 rounded-lg bg-[#0F4C5C] hover:bg-[#164E63] text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition disabled:opacity-60"
                 >
                   <LogIn className="w-4 h-4" />
-                  <span>{busy ? 'Signing in...' : t('navLogin')}</span>
+                  <span>{busy ? t('signingIn') : t('navLogin')}</span>
                 </button>
               </form>
 
+              {googleClientId ? (
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3 text-xs text-[#64748B]">
+                    <span className="h-px flex-1 bg-slate-200" />
+                    <span>{t('or')}</span>
+                    <span className="h-px flex-1 bg-slate-200" />
+                  </div>
+                  <div className="flex justify-center">
+                    {googleBusy ? (
+                      <span className="text-sm text-[#64748B]">{t('signingIn')}</span>
+                    ) : (
+                      <GoogleLogin
+                        onSuccess={handleGoogleSuccess}
+                        onError={handleGoogleError}
+                        theme="outline"
+                        size="large"
+                        shape="rectangular"
+                        text="continue_with"
+                        locale={lang === 'kn' ? 'kn' : 'en'}
+                      />
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-center text-xs text-[#64748B]">
+                  {t('googleSignInNotConfigured')}
+                </p>
+              )}
+
               <div className="pt-2 border-t border-slate-100 text-center text-xs text-[#64748B]">
-                Need a TeleCure account?{' '}
+                {t('needTeleCureAccount')}{' '}
                 <Link to="/register" className="font-semibold text-[#0F4C5C] hover:underline">
                   {t('navRegister')}
                 </Link>
@@ -306,7 +374,7 @@ export default function LoginPage() {
                 >
                   <span className="inline-flex items-center gap-2 text-xs font-bold text-slate-800">
                     <KeyRound className="w-4 h-4 text-[#0F4C5C]" />
-                    Demo Accounts (Development / Evaluation)
+                    {t('demoAccountsHeading')}
                   </span>
                   {showDemo ? (
                     <ChevronUp className="w-4 h-4 text-slate-500" />
@@ -318,13 +386,13 @@ export default function LoginPage() {
                 {showDemo && (
                   <div className="p-4 space-y-3 border-t border-[#E2E8F0]">
                     <p className="text-[11px] text-[#64748B]">
-                      Seeded password: <code className="font-mono font-semibold">Password@123</code>
+                      {t('seededPassword')} <code className="font-mono font-semibold">Password@123</code>
                     </p>
                     <div className="space-y-3">
                       {DEMO_GROUPS.map((group) => (
-                        <div key={group.role} className="space-y-1.5">
+                        <div key={group.roleKey} className="space-y-1.5">
                           <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-                            {group.role}
+                            {t(group.roleKey)}
                           </div>
                           <div className="space-y-1.5">
                             {group.accounts.map((acc) => (
@@ -337,7 +405,7 @@ export default function LoginPage() {
                                     {acc.label}
                                   </div>
                                   <div className="text-[11px] text-[#64748B] truncate">
-                                    {acc.email} • {acc.note}
+                                    {acc.email} • {t(acc.noteKey)}
                                   </div>
                                 </div>
                                 <button
@@ -346,7 +414,7 @@ export default function LoginPage() {
                                   onClick={() => handleDemoLogin(acc.email)}
                                   className="px-2.5 py-1.5 rounded-md bg-[#0F4C5C] hover:bg-[#164E63] text-white text-[11px] font-semibold shrink-0"
                                 >
-                                  Sign In
+                                  {t('signIn')}
                                 </button>
                               </div>
                             ))}
@@ -366,21 +434,20 @@ export default function LoginPage() {
       <Modal
         open={forgotOpen}
         onClose={() => setForgotOpen(false)}
-        title="Reset Account Password"
-        subtitle="TeleCure Pilot Account Recovery"
+        title={t('resetAccountPassword')}
+        subtitle={t('accountRecoverySubtitle')}
         maxWidth="max-w-md"
       >
         <div className="space-y-4">
           <p className="text-sm text-[#334155]">
-            Password reset is not available in this pilot. Please contact your District Health
-            Administrator or TeleCure coordinator for help.
+            {t('passwordResetUnavailable')}
           </p>
           <button
             type="button"
             onClick={() => setForgotOpen(false)}
             className="w-full h-10 rounded-lg bg-[#0F4C5C] text-white text-sm font-semibold"
           >
-            Return to Sign In
+            {t('returnToSignIn')}
           </button>
         </div>
       </Modal>
