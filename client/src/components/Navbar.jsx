@@ -1,11 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { PhoneCall, LogOut, ShieldCheck, Globe, HeartPulse } from 'lucide-react';
+import { PhoneCall, LogOut, ShieldCheck, HeartPulse } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../i18n/LanguageContext';
+import LanguageSwitcher from './LanguageSwitcher';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
-  const { lang, toggleLanguage, t } = useLanguage();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const roleLabels = {
@@ -53,21 +54,7 @@ export default function Navbar() {
 
           <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
             {/* Language Toggle EN | ಕನ್ನಡ */}
-            <button
-              type="button"
-              onClick={() => toggleLanguage()}
-              className="min-h-[42px] px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-sm font-semibold flex items-center gap-1.5 transition"
-              aria-label="Toggle Language English or Kannada"
-            >
-              <Globe className="w-4 h-4" />
-              <span className={lang === 'en' ? 'underline decoration-2 underline-offset-4' : 'opacity-75'}>
-                EN
-              </span>
-              <span className="opacity-50">|</span>
-              <span className={lang === 'kn' ? 'underline decoration-2 underline-offset-4' : 'opacity-75'}>
-                ಕನ್ನಡ
-              </span>
-            </button>
+            <LanguageSwitcher variant="dark" compact />
 
             {user ? (
               <>

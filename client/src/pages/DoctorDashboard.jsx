@@ -493,7 +493,7 @@ export default function DoctorDashboard() {
         {(activeTab === 'home' || activeTab === 'cases') && (
           <section className="space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-slate-900">Active &amp; Assigned Cases</h3>
+              <h3 className="text-lg font-bold text-slate-900">{t('doctorActiveCases')}</h3>
               <span className="text-xs text-[#64748B]">{assignedCases.length} total</span>
             </div>
 
@@ -502,11 +502,11 @@ export default function DoctorDashboard() {
             ) : assignedCases.length === 0 ? (
               <EmptyState
                 icon={Stethoscope}
-                title="No assigned emergency cases"
+                title={t('doctorNoCases')}
                 description={
                   user?.isVerified
-                    ? 'Click Go Online above to start receiving nearby SOS alerts.'
-                    : 'Pending Admin verification.'
+                    ? t('doctorGoOnlineHint')
+                    : t('pendingVerification')
                 }
               />
             ) : (
@@ -608,7 +608,7 @@ export default function DoctorDashboard() {
                     disabled={!user?.isVerified}
                     value={diagnosis}
                     onChange={(e) => setDiagnosis(e.target.value)}
-                    placeholder="e.g. Acute Bronchospasm"
+                    placeholder={t('rxDiagnosisPlaceholder')}
                     className="w-full h-10 px-3 rounded-lg border border-[#E2E8F0] text-xs"
                   />
                 </div>
@@ -616,7 +616,7 @@ export default function DoctorDashboard() {
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-slate-700">Medicines *</label>
+                  <label className="text-xs font-semibold text-slate-700">{t('rxMedicines')} *</label>
                   <button
                     type="button"
                     disabled={!user?.isVerified}
@@ -628,7 +628,7 @@ export default function DoctorDashboard() {
                     }
                     className="text-xs font-semibold text-[#0F4C5C] inline-flex items-center gap-1 hover:underline disabled:opacity-50"
                   >
-                    <Plus className="w-3.5 h-3.5" /> Add Medicine
+                    <Plus className="w-3.5 h-3.5" /> {t('consultAddMedicine')}
                   </button>
                 </div>
 
@@ -647,7 +647,7 @@ export default function DoctorDashboard() {
                           prev.map((m, i) => (i === idx ? { ...m, name: e.target.value } : m))
                         )
                       }
-                      placeholder="Medicine Name"
+                      placeholder={t('rxMedicineNamePlaceholder')}
                       className="h-9 px-2.5 rounded-md border border-[#E2E8F0] text-xs bg-white"
                     />
                     <input
@@ -660,7 +660,7 @@ export default function DoctorDashboard() {
                           prev.map((m, i) => (i === idx ? { ...m, dosage: e.target.value } : m))
                         )
                       }
-                      placeholder="Dosage (500 mg)"
+                      placeholder={t('rxDosagePlaceholder')}
                       className="h-9 px-2.5 rounded-md border border-[#E2E8F0] text-xs bg-white"
                     />
                     <input
@@ -672,7 +672,7 @@ export default function DoctorDashboard() {
                           prev.map((m, i) => (i === idx ? { ...m, frequency: e.target.value } : m))
                         )
                       }
-                      placeholder="Frequency"
+                      placeholder={t('rxFrequencyPlaceholder')}
                       className="h-9 px-2.5 rounded-md border border-[#E2E8F0] text-xs bg-white"
                     />
                     <div className="flex gap-1">
@@ -685,7 +685,7 @@ export default function DoctorDashboard() {
                             prev.map((m, i) => (i === idx ? { ...m, duration: e.target.value } : m))
                           )
                         }
-                        placeholder="Duration"
+                        placeholder={t('rxDurationPlaceholder')}
                         className="w-full h-9 px-2.5 rounded-md border border-[#E2E8F0] text-xs bg-white"
                       />
                       {medicines.length > 1 && (
@@ -707,14 +707,14 @@ export default function DoctorDashboard() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Clinical Advice
+                  {t('rxDoctorAdvice')}
                 </label>
                 <textarea
                   rows={2}
                   disabled={!user?.isVerified}
                   value={advice}
                   onChange={(e) => setAdvice(e.target.value)}
-                  placeholder="Follow-up instructions, hydration, red-flag return precautions..."
+                  placeholder={t('rxAdvicePlaceholder')}
                   className="w-full p-2.5 rounded-lg border border-[#E2E8F0] text-xs"
                 />
               </div>
@@ -724,15 +724,15 @@ export default function DoctorDashboard() {
                 disabled={!user?.isVerified || savingRx || assignedCases.length === 0}
                 className="w-full min-h-[44px] rounded-lg bg-[#0F4C5C] hover:bg-[#164E63] text-white text-sm font-semibold disabled:opacity-50"
               >
-                {savingRx ? 'Saving QR Prescription...' : 'Save & Generate QR Prescription'}
+                {savingRx ? t('consultIssuingPrescription') : t('consultIssuePrescription')}
               </button>
             </form>
 
             {/* Recent Issued Prescriptions */}
             <div className="lg:col-span-5 bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-5 space-y-3">
-              <h3 className="text-base font-bold text-slate-900">Recently Issued Prescriptions</h3>
+              <h3 className="text-base font-bold text-slate-900">{t('consultIssuedPrescriptions')}</h3>
               {prescriptions.length === 0 ? (
-                <p className="text-xs text-[#64748B]">No prescriptions issued yet.</p>
+                <p className="text-xs text-[#64748B]">{t('noDigitalPrescriptions')}</p>
               ) : (
                 <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
                   {prescriptions.map((rx) => (

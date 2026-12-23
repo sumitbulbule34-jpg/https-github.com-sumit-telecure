@@ -23,6 +23,7 @@ import { SourceBadge, StatusBadge, UrgencyBadge } from '../components/UrgencyBad
 import LocationPickerMap from '../components/LocationPickerMap';
 import AuditTimeline from '../components/AuditTimeline';
 import AmbulanceProgress from '../components/AmbulanceProgress';
+import { useLanguage } from '../i18n/LanguageContext';
 
 function formatElapsed(sec) {
   const mins = String(Math.floor(sec / 60)).padStart(2, '0');
@@ -33,6 +34,7 @@ function formatElapsed(sec) {
 export default function ConsultationRoomPage() {
   const { emergencyId } = useParams();
   const { user } = useAuth();
+  const { t } = useLanguage();
 
   const [emergency, setEmergency] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -70,11 +72,11 @@ export default function ConsultationRoomPage() {
       setPrescriptions(res.data.prescriptions || []);
       setAmbulance(res.data.ambulance || null);
     } catch (err) {
-      setErrorMsg(err.response?.data?.message || 'Unable to load consultation room');
+      setErrorMsg(err.response?.data?.message || t('consultLoadError'));
     } finally {
       setLoading(false);
     }
-  }, [emergencyId]);
+  }, [emergencyId, t]);
 
   useEffect(() => {
     loadRoom();
@@ -316,7 +318,7 @@ export default function ConsultationRoomPage() {
           className="min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 inline-flex items-center gap-1.5"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back to Dashboard
+          {t('consultBackDashboard')}
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -330,7 +332,7 @@ export default function ConsultationRoomPage() {
               className="min-h-[42px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold inline-flex items-center gap-1.5"
             >
               <CheckCircle2 className="w-4 h-4" />
-              Resolve Case
+              {t('consultResolveCase')}
             </button>
           )}
         </div>
@@ -341,9 +343,9 @@ export default function ConsultationRoomPage() {
           <div className="flex items-center gap-3">
             <ShieldAlert className="w-6 h-6 shrink-0" />
             <div>
-              <div className="font-extrabold">108 Fallback Active — Call 108 Immediately</div>
+              <div className="font-extrabold">{t('consultFallback')}</div>
               <div className="text-xs text-red-100">
-                No doctor accepted within escalation window. Follow First-Aid cards below.
+                {t('consultNoDoctorAccepted')}
               </div>
             </div>
           </div>
@@ -351,7 +353,7 @@ export default function ConsultationRoomPage() {
             href="tel:108"
             className="px-4 py-2 rounded-xl bg-white text-red-700 font-extrabold text-sm"
           >
-            Call 108
+            {t('call108Now')}
           </a>
         </div>
       )}
@@ -373,7 +375,7 @@ export default function ConsultationRoomPage() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h1 className="text-xl font-extrabold text-slate-900">
-                Consultation: {patientName}
+                {t('consultTitle')}: {patientName}
               </h1>
               <p className="text-sm font-semibold text-red-700 mt-1">{emergency.symptoms}</p>
               {emergency.triageReason && (
@@ -382,11 +384,11 @@ export default function ConsultationRoomPage() {
             </div>
             <div className="text-right text-xs text-slate-600">
               <div>
-                Doctor:{' '}
+                {t('rxDoctor')}:{' '}
                 <span className="font-bold text-slate-900">
                   {emergency.assignedDoctorId
                     ? `Dr. ${emergency.assignedDoctorId.name}`
-                    : 'Awaiting Doctor'}
+                    : t('consultAwaitingDoctor')}
                 </span>
               </div>
               <div>{emergency.location?.address}</div>
@@ -399,12 +401,12 @@ export default function ConsultationRoomPage() {
               <div className="flex items-center gap-2 text-xs font-semibold text-teal-300 uppercase tracking-wider">
                 <Signal className="w-4 h-4" />
                 <span>
-                  Simulated Network Status • {signalLevel >= 3 ? 'Good 2G/4G' : 'Weak 2G'} (
+                  {t('consultSimulatedNetwork')} • {signalLevel >= 3 ? t('consultGoodNetwork') : t('consultWeakNetwork')} (
                   {signalLevel}/4)
                 </span>
               </div>
               <p className="text-xs text-amber-200">
-                Simulated call controls only; no microphone capture or voice stream is connected.
+                {t('consultSimulatedAudio')}
               </p>
               <div className="text-2xl font-mono font-extrabold">
                 {callActive ? formatElapsed(elapsedSec) : '00:00'}
@@ -414,9 +416,9 @@ export default function ConsultationRoomPage() {
                   {peerAudioState.name} ({peerAudioState.role}):{' '}
                   {peerAudioState.active
                     ? peerAudioState.muted
-                      ? 'Active (simulated, muted)'
-                      : 'Active (simulated)'
-                    : 'Audio Idle'}
+                      ? t('consultAudioMuted')
+                      : t('consultAudioActive')
+                    : t('consultAudioIdle')}
                 </div>
               )}
             </div>
@@ -431,7 +433,7 @@ export default function ConsultationRoomPage() {
                   }`}
                 >
                   {muted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-                  {muted ? 'Unmute' : 'Mute'}
+                  {muted ? t('consultUnmute') : t('consultMute')}
                 </button>
               )}
               <button
@@ -444,7 +446,7 @@ export default function ConsultationRoomPage() {
                 }`}
               >
                 {callActive ? <PhoneOff className="w-4 h-4" /> : <PhoneCall className="w-4 h-4" />}
-                {callActive ? 'End Simulated Call' : 'Start Simulated Call'}
+                {callActive ? t('consultEndCall') : t('consultStartCall')}
               </button>
             </div>
           </div>
@@ -452,7 +454,7 @@ export default function ConsultationRoomPage() {
           {/* 1-Click First-Aid Quick Cards */}
           <div className="space-y-2">
             <div className="text-xs font-bold uppercase tracking-wider text-slate-600">
-              1-Click First-Aid Instruction Cards (Send to Chat)
+              {t('consultFirstAid')}
             </div>
             <div className="flex flex-wrap gap-2">
               {FIRST_AID_CARDS.map((card) => (
@@ -462,7 +464,7 @@ export default function ConsultationRoomPage() {
                   onClick={() => handleSendFirstAid(card)}
                   className="min-h-[40px] px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 text-xs font-bold transition"
                 >
-                  + {card.title}
+                  + {t(`firstAidTitle_${card.id}`)}
                 </button>
               ))}
             </div>
@@ -471,12 +473,12 @@ export default function ConsultationRoomPage() {
           {/* Real-Time Chat */}
           <div className="border border-slate-200 rounded-2xl overflow-hidden flex flex-col">
             <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200 text-xs font-bold text-slate-700 uppercase">
-              Low-Bandwidth Consultation Chat
+              {t('consultChat')}
             </div>
             <div className="h-72 overflow-y-auto p-4 space-y-3 bg-white">
               {messages.length === 0 && (
                 <div className="text-sm text-slate-400 text-center py-8">
-                  No messages yet. Send an update or First-Aid card.
+                  {t('consultNoMessages')}
                 </div>
               )}
               {messages.map((m) => (
@@ -498,7 +500,7 @@ export default function ConsultationRoomPage() {
                   </div>
                   {m.isFirstAidCard && (
                     <div className="font-extrabold text-amber-950 mb-1">
-                      FIRST-AID CARD: {m.firstAidTitle}
+                      {t('consultFirstAid')}: {m.firstAidTitle}
                     </div>
                   )}
                   <div className="whitespace-pre-line">{m.text}</div>
@@ -515,7 +517,7 @@ export default function ConsultationRoomPage() {
                 type="text"
                 value={chatText}
                 onChange={(e) => setChatText(e.target.value)}
-                placeholder="Type clinical note or patient update..."
+                placeholder={t('consultChatPlaceholder')}
                 className="flex-1 min-h-[44px] px-3.5 rounded-xl border border-slate-300 text-sm bg-white"
               />
               <button
@@ -524,7 +526,7 @@ export default function ConsultationRoomPage() {
                 className="min-h-[44px] px-4 rounded-xl bg-[#0F4C5C] hover:bg-[#0A3642] text-white font-bold text-sm inline-flex items-center gap-1.5"
               >
                 <Send className="w-4 h-4" />
-                Send
+                {t('consultSend')}
               </button>
             </form>
           </div>
@@ -534,7 +536,7 @@ export default function ConsultationRoomPage() {
         <div className="space-y-5">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
             <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700">
-              Patient Location &amp; Ambulance
+              {t('consultLocationAmbulance')}
             </h2>
             <LocationPickerMap
               location={emergency.location}
@@ -601,7 +603,7 @@ export default function ConsultationRoomPage() {
 
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
             <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700">
-              Case Audit Timeline
+              {t('consultCaseTimeline')}
             </h2>
             <AuditTimeline timeline={emergency.auditTimeline} />
           </div>
@@ -616,11 +618,11 @@ export default function ConsultationRoomPage() {
             className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4"
           >
             <h2 className="text-lg font-bold text-slate-900">
-              Digital QR-Verified Prescription Builder
+              {t('consultPrescriptionBuilder')}
             </h2>
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Clinical Diagnosis *
+                {t('consultClinicalDiagnosis')} *
               </label>
               <input
                 type="text"
@@ -634,13 +636,13 @@ export default function ConsultationRoomPage() {
 
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-slate-700">Medicines *</label>
+                <label className="text-xs font-bold text-slate-700">{t('rxMedicines')} *</label>
                 <button
                   type="button"
                   onClick={handleAddMedicine}
                   className="text-xs font-bold text-[#0F4C5C] inline-flex items-center gap-1 hover:underline"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Add Medicine
+                  <Plus className="w-3.5 h-3.5" /> {t('consultAddMedicine')}
                 </button>
               </div>
               {medicines.map((med, idx) => (
@@ -695,7 +697,7 @@ export default function ConsultationRoomPage() {
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Clinical Advice &amp; Referral Instructions
+                {t('consultAdvice')}
               </label>
               <textarea
                 rows={2}
@@ -711,15 +713,15 @@ export default function ConsultationRoomPage() {
               disabled={savingRx}
               className="w-full min-h-[48px] rounded-xl bg-[#0F4C5C] hover:bg-[#0A3642] text-white font-bold text-sm"
             >
-              {savingRx ? 'Issuing QR Prescription...' : 'Issue QR-Verified Prescription'}
+              {savingRx ? t('consultIssuingPrescription') : t('consultIssuePrescription')}
             </button>
           </form>
         )}
 
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
-          <h2 className="text-lg font-bold text-slate-900">Issued Prescriptions</h2>
+          <h2 className="text-lg font-bold text-slate-900">{t('consultIssuedPrescriptions')}</h2>
           {prescriptions.length === 0 ? (
-            <p className="text-sm text-slate-500">No prescriptions issued for this case yet.</p>
+            <p className="text-sm text-slate-500">{t('consultNoPrescriptions')}</p>
           ) : (
             prescriptions.map((rx) => (
               <div

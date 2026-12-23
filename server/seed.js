@@ -396,6 +396,10 @@ export async function seedDatabase() {
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 if (isMain) {
+  if (process.env.NODE_ENV === 'production') {
+    console.error('Demo seed data is disabled in production.');
+    process.exit(1);
+  }
   mongoose
     .connect(MONGODB_URI)
     .then(() => seedDatabase())

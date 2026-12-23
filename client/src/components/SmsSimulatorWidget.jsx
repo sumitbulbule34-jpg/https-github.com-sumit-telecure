@@ -17,6 +17,14 @@ import { StatusBadge, UrgencyBadge } from './StatusBadge';
 export default function SmsSimulatorWidget({ onCreated }) {
   const { t } = useLanguage();
   const { pushToast } = useToast();
+  const getUrgencyLabel = (urgency) => {
+    const keyByUrgency = {
+      critical: 'urgencyCritical',
+      high: 'urgencyHigh',
+      moderate: 'urgencyModerate'
+    };
+    return t(keyByUrgency[String(urgency).toLowerCase()] || 'urgent');
+  };
 
   const [smsPhone, setSmsPhone] = useState('+91-9845001122');
   const [smsPatientName, setSmsPatientName] = useState('Ramaiah K.');
@@ -42,14 +50,17 @@ export default function SmsSimulatorWidget({ onCreated }) {
       setLastResult(res.data.emergency);
       onCreated?.(res.data.emergency);
       pushToast({
-        title: 'Simulated SMS Dispatched',
-        message: `Case #${res.data.emergency._id.slice(-6).toUpperCase()} created (${res.data.emergency.urgency.toUpperCase()}).`,
+        title: t('smsDispatchedTitle'),
+        message: t('smsDispatchedMessage', {
+          caseId: res.data.emergency._id.slice(-6).toUpperCase(),
+          urgency: getUrgencyLabel(res.data.emergency.urgency)
+        }),
         type: 'success'
       });
     } catch (err) {
       pushToast({
-        title: 'SMS Simulation Error',
-        message: err.response?.data?.message || 'Unable to process simulated SMS.',
+        title: t('smsSimulationError'),
+        message: err.response?.data?.message || t('smsUnable'),
         type: 'error',
         recordNotification: false
       });
@@ -71,14 +82,17 @@ export default function SmsSimulatorWidget({ onCreated }) {
       setLastResult(res.data.emergency);
       onCreated?.(res.data.emergency);
       pushToast({
-        title: 'Missed-Call Beacon Logged',
-        message: `Case #${res.data.emergency._id.slice(-6).toUpperCase()} dispatched.`,
+        title: t('missedCallLogged'),
+        message: t('smsDispatchedMessage', {
+          caseId: res.data.emergency._id.slice(-6).toUpperCase(),
+          urgency: getUrgencyLabel(res.data.emergency.urgency)
+        }),
         type: 'success'
       });
     } catch (err) {
       pushToast({
-        title: 'Missed-Call Simulation Error',
-        message: err.response?.data?.message || 'Unable to process missed-call simulation.',
+        title: t('missedCallError'),
+        message: err.response?.data?.message || t('missedCallUnable'),
         type: 'error',
         recordNotification: false
       });
@@ -97,13 +111,12 @@ export default function SmsSimulatorWidget({ onCreated }) {
           <div>
             <h3 className="text-base font-bold text-slate-900">{t('smsSimulatorTitle')}</h3>
             <p className="text-xs text-[#64748B] mt-0.5">
-              Demonstrates 2G feature-phone SMS and missed-call beacons entering the live red-flag
-              triage and Haversine doctor-matching pipeline.
+              {t('smsDescription')}
             </p>
           </div>
         </div>
         <span className="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-300 text-[11px] font-bold text-amber-900">
-          Simulation Demo (Not Live Telecom)
+          {t('simulationDemoLabel')}
         </span>
       </div>
 
@@ -113,9 +126,9 @@ export default function SmsSimulatorWidget({ onCreated }) {
           <div className="flex items-center justify-between text-[11px] text-slate-400 border-b border-slate-800 pb-2">
             <span className="inline-flex items-center gap-1.5 font-semibold text-teal-300">
               <Radio className="w-3.5 h-3.5" />
-              2G Feature Phone SMS Relay (SIMULATED)
+              {t('smsRelayLabel')}
             </span>
-            <span>TeleCure Toll-Free</span>
+            <span>{t('tollFreeLabel')}</span>
           </div>
 
           <form onSubmit={handleSmsSubmit} className="space-y-3">
@@ -124,21 +137,21 @@ export default function SmsSimulatorWidget({ onCreated }) {
                 type="text"
                 value={smsPatientName}
                 onChange={(e) => setSmsPatientName(e.target.value)}
-                placeholder="Caller Name"
+                placeholder={t('callerName')}
                 className="h-9 px-2.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white placeholder:text-slate-400"
               />
               <input
                 type="text"
                 value={smsPhone}
                 onChange={(e) => setSmsPhone(e.target.value)}
-                placeholder="Phone"
+                placeholder={t('phone')}
                 className="h-9 px-2.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white placeholder:text-slate-400"
               />
             </div>
 
             <div>
               <label className="block text-[11px] text-slate-300 mb-1">
-                SMS Text (<code className="text-teal-300">SOS &lt;lat&gt; &lt;lng&gt; &lt;SYMPTOMS&gt;</code>)
+                {t('smsTextLabel')} (<code className="text-teal-300">SOS &lt;lat&gt; &lt;lng&gt; &lt;SYMPTOMS&gt;</code>)
               </label>
               <textarea
                 rows={2}
@@ -173,12 +186,12 @@ export default function SmsSimulatorWidget({ onCreated }) {
               {processingMode === 'sms' ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Processing SMS...
+                  {t('processingSms')}
                 </>
               ) : (
                 <>
                   <Send className="w-4 h-4" />
-                  Send Simulated SMS SOS
+                  {t('sendSimulatedSmsSos')}
                 </>
               )}
             </button>
@@ -194,7 +207,7 @@ export default function SmsSimulatorWidget({ onCreated }) {
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-2 text-sm font-bold text-slate-900">
                 <PhoneMissed className="w-4 h-4 text-[#F59E0B]" />
-                Missed-Call Beacon (SIMULATED)
+                {t('missedCallBeaconLabel')}
               </span>
             </div>
 
@@ -203,14 +216,14 @@ export default function SmsSimulatorWidget({ onCreated }) {
                 type="text"
                 value={missedName}
                 onChange={(e) => setMissedName(e.target.value)}
-                placeholder="Caller Name"
+                placeholder={t('callerName')}
                 className="h-9 px-2.5 rounded-lg border border-[#E2E8F0] text-xs bg-white"
               />
               <input
                 type="text"
                 value={missedPhone}
                 onChange={(e) => setMissedPhone(e.target.value)}
-                placeholder="Caller Phone"
+                placeholder={t('callerPhone')}
                 className="h-9 px-2.5 rounded-lg border border-[#E2E8F0] text-xs bg-white"
               />
             </div>
@@ -229,7 +242,7 @@ export default function SmsSimulatorWidget({ onCreated }) {
                 type="text"
                 value={missedNotes}
                 onChange={(e) => setMissedNotes(e.target.value)}
-                placeholder="IVR Callback Note"
+                placeholder={t('ivrCallbackNote')}
                 className="h-9 px-2.5 rounded-lg border border-[#E2E8F0] text-xs bg-white"
               />
             </div>
@@ -242,12 +255,12 @@ export default function SmsSimulatorWidget({ onCreated }) {
               {processingMode === 'missed_call' ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Triggering Beacon...
+                  {t('triggeringBeacon')}
                 </>
               ) : (
                 <>
                   <PhoneMissed className="w-4 h-4" />
-                  Trigger Missed-Call SOS
+                  {t('triggerMissedCallSos')}
                 </>
               )}
             </button>
@@ -258,7 +271,7 @@ export default function SmsSimulatorWidget({ onCreated }) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-900">
                   <CheckCircle2 className="w-4 h-4 text-[#16A34A]" />
-                  Created Reference #{lastResult._id?.slice(-6).toUpperCase()}
+                  {t('createdReference')} #{lastResult._id?.slice(-6).toUpperCase()}
                 </span>
                 <div className="flex items-center gap-1.5">
                   <UrgencyBadge urgency={lastResult.urgency} />
@@ -271,7 +284,7 @@ export default function SmsSimulatorWidget({ onCreated }) {
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F4C5C] hover:underline"
               >
                 <MessageSquare className="w-3.5 h-3.5" />
-                Open Live Case Room
+                {t('openLiveCaseRoom')}
               </Link>
             </div>
           )}

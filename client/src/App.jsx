@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
@@ -7,15 +8,16 @@ import { LanguageProvider } from './i18n/LanguageContext';
 import Navbar from './components/Navbar';
 import LoadingState from './components/LoadingState';
 import PageTransition from './components/PageTransition';
-import LoginPage from './pages/LoginPage';
-import RegisterPage from './pages/RegisterPage';
-import PatientDashboard from './pages/PatientDashboard';
-import DoctorDashboard from './pages/DoctorDashboard';
-import WorkerDashboard from './pages/WorkerDashboard';
-import AdminDashboard from './pages/AdminDashboard';
-import ConsultationRoomPage from './pages/ConsultationRoomPage';
-import PrescriptionPrintPage from './pages/PrescriptionPrintPage';
-import VerifyRxPage from './pages/VerifyRxPage';
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+const PatientDashboard = lazy(() => import('./pages/PatientDashboard'));
+const DoctorDashboard = lazy(() => import('./pages/DoctorDashboard'));
+const WorkerDashboard = lazy(() => import('./pages/WorkerDashboard'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const ConsultationRoomPage = lazy(() => import('./pages/ConsultationRoomPage'));
+const PrescriptionPrintPage = lazy(() => import('./pages/PrescriptionPrintPage'));
+const VerifyRxPage = lazy(() => import('./pages/VerifyRxPage'));
+const LandingPage = lazy(() => import('./pages/LandingPage'));
 
 function ProtectedRoute({ children, allowedRoles }) {
   const { user, loading } = useAuth();
@@ -37,7 +39,7 @@ function HomeRedirect() {
     return <LoadingState rows={2} label="Loading TeleCure..." />;
   }
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <LandingPage />;
   }
   return <Navigate to={`/${user.role}`} replace />;
 }
@@ -118,6 +120,22 @@ function AppRoutes() {
   );
 }
 
+function AppShell() {
+  const location = useLocation();
+  const isLanding = location.pathname === '/';
+
+  return (
+    <div className={`min-h-screen flex flex-col ${isLanding ? 'bg-[#F6F7F4]' : 'bg-slate-50'}`}>
+      {!isLanding && <Navbar />}
+      <main className="flex-1">
+        <Suspense fallback={<LoadingState rows={3} label="Loading TeleCure..." />}>
+          <AppRoutes />
+        </Suspense>
+      </main>
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
@@ -125,13 +143,8 @@ export default function App() {
         <LanguageProvider>
           <AuthProvider>
             <ToastProvider>
-              <BrowserRouter>
-                <div className="min-h-screen flex flex-col bg-slate-50">
-                  <Navbar />
-                  <main className="flex-1">
-                    <AppRoutes />
-                  </main>
-                </div>
+              <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+                <AppShell />
               </BrowserRouter>
             </ToastProvider>
           </AuthProvider>

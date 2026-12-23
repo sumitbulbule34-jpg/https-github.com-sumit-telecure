@@ -1,10 +1,19 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 
+export function getJwtSecret() {
+  const secret = process.env.JWT_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET must be configured in production.');
+  }
+  return 'telecure_dev_secret';
+}
+
 export function signToken(user) {
   return jwt.sign(
     { id: user._id.toString(), role: user.role },
-    process.env.JWT_SECRET || 'telecure_dev_secret',
+    getJwtSecret(),
     { expiresIn: '7d' }
   );
 }
@@ -16,7 +25,7 @@ export async function authenticate(req, res, next) {
       return res.status(401).json({ message: 'Authentication token missing' });
     }
     const token = authHeader.slice(7).trim();
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'telecure_dev_secret');
+    const decoded = jwt.verify(token, getJwtSecret());
     const user = await User.findById(decoded.id).select('-passwordHash');
     if (!user) {
       return res.status(401).json({ message: 'User account no longer exists' });

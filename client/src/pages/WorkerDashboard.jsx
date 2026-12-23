@@ -193,30 +193,30 @@ export default function WorkerDashboard() {
         {/* Assisted Case Statistics */}
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
-            label="Total Assisted"
+            label={t('workerTotalAssisted')}
             value={emergencies.length}
-            subtext="All rural submissions"
+            subtext={t('workerAllSubmissions')}
             icon={UserPlus}
             tone="primary"
           />
           <StatCard
-            label="Active Cases"
+            label={t('workerActiveCases')}
             value={activeCases.length}
-            subtext="Awaiting / in care"
+            subtext={t('workerAwaitingCare')}
             icon={Activity}
             tone={activeCases.length > 0 ? 'warning' : 'default'}
           />
           <StatCard
-            label="Resolved Cases"
+            label={t('workerResolvedCases')}
             value={resolvedCases.length}
-            subtext="Completed follow-ups"
+            subtext={t('workerFollowups')}
             icon={CheckCircle2}
             tone="success"
           />
           <StatCard
-            label="Printable Rx"
+            label={t('workerPrintableRx')}
             value={prescriptions.length}
-            subtext="Ready for villagers"
+            subtext={t('workerReadyForPatients')}
             icon={FileText}
             tone="default"
           />
@@ -235,7 +235,7 @@ export default function WorkerDashboard() {
               <div>
                 <h2 className="text-lg font-bold text-slate-900">{t('assistedTitle')}</h2>
                 <p className="text-xs text-[#64748B]">
-                  Submit urgent medical requests on behalf of patients without smartphones.
+                  {t('workerSectionDescription')}
                 </p>
               </div>
             </div>
@@ -275,7 +275,7 @@ export default function WorkerDashboard() {
                   type="text"
                   value={patientVillage}
                   onChange={(e) => setPatientVillage(e.target.value)}
-                  placeholder="Village / Hamlet"
+                  placeholder={t('patientVillage')}
                   className="w-full h-11 px-3 rounded-lg border border-[#E2E8F0] text-sm"
                 />
               </div>
@@ -293,7 +293,7 @@ export default function WorkerDashboard() {
                     rows={3}
                     value={symptomsText}
                     onChange={(e) => setSymptomsText(e.target.value)}
-                    placeholder="Vitals, fever duration, consciousness level..."
+                    placeholder={t('describePlaceholder')}
                     className="w-full p-3 rounded-lg border border-[#E2E8F0] text-sm"
                   />
                 </div>
@@ -322,7 +322,7 @@ export default function WorkerDashboard() {
               className="w-full min-h-[48px] rounded-xl bg-[#DC2626] hover:bg-red-700 text-white font-bold text-sm inline-flex items-center justify-center gap-2 disabled:opacity-60"
             >
               <Send className="w-4 h-4" />
-              {submitting ? t('sendingSos') : 'Submit Assisted Patient SOS'}
+              {submitting ? t('sendingSos') : t('workerSubmitAssisted')}
             </button>
           </form>
         )}
@@ -341,7 +341,7 @@ export default function WorkerDashboard() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-8 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-bold text-slate-900">Assisted Cases</h2>
+                <h2 className="text-lg font-bold text-slate-900">{t('workerAssistedCases')}</h2>
                 <div className="inline-flex rounded-lg border border-[#E2E8F0] bg-white p-0.5 text-xs font-semibold">
                   <button
                     type="button"
@@ -352,7 +352,7 @@ export default function WorkerDashboard() {
                         : 'text-[#64748B] hover:text-slate-900'
                     }`}
                   >
-                    Active ({activeCases.length})
+                    {t('workerActiveCases')} ({activeCases.length})
                   </button>
                   <button
                     type="button"
@@ -363,7 +363,7 @@ export default function WorkerDashboard() {
                         : 'text-[#64748B] hover:text-slate-900'
                     }`}
                   >
-                    Resolved ({resolvedCases.length})
+                    {t('workerResolvedCases')} ({resolvedCases.length})
                   </button>
                   <button
                     type="button"
@@ -386,12 +386,12 @@ export default function WorkerDashboard() {
                   title={
                     caseFilter === 'cancelled'
                       ? t('noCancelledCases')
-                      : `No ${caseFilter} assisted cases`
+                      : t('workerNoCases')
                   }
                   description={
                     caseFilter === 'cancelled'
                       ? t('noCancelledCasesDescription')
-                      : 'Submitted assisted SOS and simulated SMS/missed-call cases appear here.'
+                      : t('workerCasesDescription')
                   }
                 />
               ) : (
@@ -413,12 +413,12 @@ export default function WorkerDashboard() {
             </div>
 
             <div className="lg:col-span-4 space-y-3">
-              <h2 className="text-lg font-bold text-slate-900">Printable Patient Rx</h2>
+              <h2 className="text-lg font-bold text-slate-900">{t('workerPrintableRx')}</h2>
               {prescriptions.length === 0 ? (
                 <EmptyState
                   icon={FileText}
-                  title="No prescriptions yet"
-                  description="Prescriptions issued by doctors for assisted cases can be printed here."
+                  title={t('noDigitalPrescriptions')}
+                  description={t('noDigitalPrescriptionsDescription')}
                 />
               ) : (
                 <div className="space-y-3">

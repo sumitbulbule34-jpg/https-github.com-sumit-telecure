@@ -53,7 +53,7 @@ const DEMO_GROUPS = [
 
 export default function LoginPage() {
   const { login, loginWithGoogle } = useAuth();
-  const { lang, t } = useLanguage();
+  const { lang, setLang, t } = useLanguage();
   const { pushToast } = useToast();
   const navigate = useNavigate();
 
@@ -77,6 +77,9 @@ export default function LoginPage() {
     setError('');
     try {
       const user = await login(loginEmail, loginPassword);
+      if (user.role === 'doctor') {
+        setLang('en');
+      }
       if (rememberMe) {
         localStorage.setItem('telecure_remember_email', loginEmail);
       } else {

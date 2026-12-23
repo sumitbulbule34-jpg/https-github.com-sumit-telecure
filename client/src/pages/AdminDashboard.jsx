@@ -42,6 +42,7 @@ import ConfirmationDialog from '../components/ConfirmationDialog';
 import EmptyState from '../components/EmptyState';
 import LoadingState from '../components/LoadingState';
 import AmbulanceProgress from '../components/AmbulanceProgress';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const SOURCE_COLORS = ['#0F4C5C', '#4F46E5', '#F59E0B'];
 const URGENCY_COLORS = {
@@ -51,6 +52,7 @@ const URGENCY_COLORS = {
 };
 
 export default function AdminDashboard() {
+  const { t } = useLanguage();
   const { pushToast } = useToast();
   const [searchParams] = useSearchParams();
   const activeTab = searchParams.get('tab') || 'home';
@@ -294,20 +296,20 @@ export default function AdminDashboard() {
   // Derived Real Analytics Datasets for Recharts
   const urgencyChartData = useMemo(
     () => [
-      { name: 'Critical', count: analytics?.byUrgency?.critical ?? 0 },
-      { name: 'High', count: analytics?.byUrgency?.high ?? 0 },
-      { name: 'Moderate', count: analytics?.byUrgency?.moderate ?? 0 }
+      { name: 'Critical', label: t('urgencyCritical'), count: analytics?.byUrgency?.critical ?? 0 },
+      { name: 'High', label: t('urgencyHigh'), count: analytics?.byUrgency?.high ?? 0 },
+      { name: 'Moderate', label: t('urgencyModerate'), count: analytics?.byUrgency?.moderate ?? 0 }
     ],
-    [analytics]
+    [analytics, t]
   );
 
   const sourceChartData = useMemo(
     () => [
-      { name: 'Web App', value: analytics?.bySource?.web ?? 0 },
-      { name: 'SMS', value: analytics?.bySource?.sms ?? 0 },
-      { name: 'Missed Call', value: analytics?.bySource?.missed_call ?? 0 }
+      { name: 'Web App', label: t('sourceWeb'), value: analytics?.bySource?.web ?? 0 },
+      { name: 'SMS', label: t('sourceSms'), value: analytics?.bySource?.sms ?? 0 },
+      { name: 'Missed Call', label: t('sourceMissedCall'), value: analytics?.bySource?.missed_call ?? 0 }
     ],
-    [analytics]
+    [analytics, t]
   );
 
   const timelineChartData = useMemo(() => {
@@ -338,16 +340,16 @@ export default function AdminDashboard() {
   }, [emergencies]);
 
   return (
-    <AppShell title="Emergency Operations Center" breadcrumb={['TeleCure', 'Admin']}>
+    <AppShell title={t('adminEmergencyCenter')} breadcrumb={['TeleCure', t('roleAdmin')]}>
       <div className="space-y-6">
         {/* Executive Header Action Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              Emergency Operations Center
+              {t('adminEmergencyCenter')}
             </h2>
             <p className="text-xs sm:text-sm text-[#64748B]">
-              Real-time monitoring across rural Karnataka dispatch, clinicians, and 108 ambulances.
+              {t('adminMonitoringDescription')}
             </p>
           </div>
           <button
@@ -356,40 +358,40 @@ export default function AdminDashboard() {
             className="min-h-[42px] px-4 rounded-lg bg-[#0F4C5C] hover:bg-[#164E63] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 shadow-sm"
           >
             <Download className="w-4 h-4" />
-            Export Pilot Summary (CSV)
+            {t('adminExportSummary')}
           </button>
         </div>
 
         {/* Top 5 KPI Cards */}
         <section className="grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4">
           <StatCard
-            label="Total Emergencies"
+            label={t('adminTotalEmergencies')}
             value={analytics?.totalEmergencies ?? 0}
             icon={Activity}
             tone="primary"
           />
           <StatCard
-            label="Active Emergencies"
+            label={t('adminActiveEmergencies')}
             value={analytics?.activeEmergencies ?? 0}
             icon={Radio}
             tone={(analytics?.activeEmergencies ?? 0) > 0 ? 'warning' : 'default'}
           />
           <StatCard
-            label="Avg Response Time"
+            label={t('adminAverageResponse')}
             value={`${analytics?.avgResponseTimeSec ?? 0}s`}
             icon={Clock}
             tone="default"
           />
           <StatCard
-            label="Alert Delivery Rate"
+            label={t('adminAlertDelivery')}
             value={`${analytics?.alertDeliveryRatePct ?? 0}%`}
             icon={CheckCircle2}
             tone="success"
           />
           <StatCard
-            label="Resolution Rate"
+            label={t('adminResolutionRate')}
             value={`${analytics?.resolutionRatePct ?? 0}%`}
-            subtext={`${analytics?.fallback108Count ?? 0} 108 fallbacks`}
+            subtext={`${analytics?.fallback108Count ?? 0} ${t('admin108Fallbacks')}`}
             icon={BarChart3}
             tone="default"
           />
@@ -405,10 +407,10 @@ export default function AdminDashboard() {
             <div className="flex items-center gap-2.5">
               <Wrench className="w-4 h-4 text-amber-800" />
               <span className="text-xs sm:text-sm font-bold text-amber-950">
-                Review Demo Controls
+                {t('adminReviewDemo')}
               </span>
               <span className="px-2 py-0.5 rounded bg-amber-200/80 text-amber-950 text-[10px] font-bold uppercase">
-                Simulation Only
+                {t('adminSimulationOnly')}
               </span>
             </div>
             {showDemoControls ? (
@@ -462,9 +464,9 @@ export default function AdminDashboard() {
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div className="lg:col-span-7 bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-4 sm:p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-slate-900">Live Emergency Monitoring Map</h3>
+                <h3 className="text-base font-bold text-slate-900">{t('adminLiveMap')}</h3>
                 <span className="text-xs text-[#64748B]">
-                  {operationsMarkers.length} tracked units
+                  {operationsMarkers.length} {t('adminTrackedUnits')}
                 </span>
               </div>
               <LocationMap
@@ -476,7 +478,7 @@ export default function AdminDashboard() {
 
             <div className="lg:col-span-5 bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-4 sm:p-5 space-y-3 flex flex-col">
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-slate-900">Live Emergency Feed</h3>
+                <h3 className="text-base font-bold text-slate-900">{t('adminLiveFeed')}</h3>
                 <span className="text-xs font-semibold text-[#0F4C5C]">
                   {emergencies.length} cases
                 </span>
@@ -486,7 +488,7 @@ export default function AdminDashboard() {
                 {loading ? (
                   <LoadingState rows={3} />
                 ) : emergencies.length === 0 ? (
-                  <EmptyState title="No emergencies recorded" />
+                  <EmptyState title={t('adminNoEmergencies')} />
                 ) : (
                   emergencies.map((em) => (
                     <EmergencyCard
@@ -511,7 +513,7 @@ export default function AdminDashboard() {
           <section className="space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-slate-900">
-                Emergency Analytics &amp; Pilot Evaluation
+                {t('adminEmergencyAnalytics')}
               </h3>
             </div>
 
@@ -519,12 +521,12 @@ export default function AdminDashboard() {
               {/* Emergencies Over Time */}
               <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-4 sm:p-5">
                 <h4 className="text-sm font-bold text-slate-800 mb-3">
-                  Emergencies Over Time (Hourly)
+                  {t('adminHourlyEmergencies')}
                 </h4>
                 <div className="h-56">
                   {timelineChartData.length === 0 ? (
                     <div className="h-full flex items-center justify-center text-xs text-[#64748B]">
-                      No time-series data yet
+                      {t('adminNoTimeSeries')}
                     </div>
                   ) : (
                     <ResponsiveContainer width="100%" height="100%">
@@ -543,12 +545,12 @@ export default function AdminDashboard() {
               {/* Response-Time Analytics */}
               <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-4 sm:p-5">
                 <h4 className="text-sm font-bold text-slate-800 mb-3">
-                  Doctor Response Time per Accepted Case (seconds)
+                  {t('adminResponseTime')}
                 </h4>
                 <div className="h-56">
                   {responseTimeData.length === 0 ? (
                     <div className="h-full flex items-center justify-center text-xs text-[#64748B]">
-                      No accepted response timings recorded yet
+                      {t('adminNoResponseTimes')}
                     </div>
                   ) : (
                     <ResponsiveContainer width="100%" height="100%">
@@ -566,12 +568,12 @@ export default function AdminDashboard() {
 
               {/* Urgency Distribution */}
               <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-4 sm:p-5">
-                <h4 className="text-sm font-bold text-slate-800 mb-3">Urgency Distribution</h4>
+                <h4 className="text-sm font-bold text-slate-800 mb-3">{t('adminUrgencyDistribution')}</h4>
                 <div className="h-56">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={urgencyChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                      <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} />
+                      <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64748B' }} />
                       <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} />
                       <Tooltip />
                       <Bar dataKey="count" radius={[6, 6, 0, 0]}>
@@ -590,7 +592,7 @@ export default function AdminDashboard() {
               {/* Source Distribution: Web vs SMS vs Missed Call */}
               <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-4 sm:p-5">
                 <h4 className="text-sm font-bold text-slate-800 mb-3">
-                  Source Channel (Web vs SMS vs Missed Call)
+                  {t('adminSourceChannel')}
                 </h4>
                 <div className="h-56 flex items-center">
                   <ResponsiveContainer width="100%" height="100%">
@@ -598,7 +600,7 @@ export default function AdminDashboard() {
                       <Pie
                         data={sourceChartData}
                         dataKey="value"
-                        nameKey="name"
+                        nameKey="label"
                         cx="50%"
                         cy="50%"
                         innerRadius={45}
@@ -623,7 +625,7 @@ export default function AdminDashboard() {
                           style={{ backgroundColor: SOURCE_COLORS[idx % SOURCE_COLORS.length] }}
                         />
                         <span className="font-medium text-slate-700">
-                          {s.name}: <strong>{s.value}</strong>
+                          {s.label}: <strong>{s.value}</strong>
                         </span>
                       </div>
                     ))}

@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, CheckCircle2, Clock, MapPin, XCircle } from 'lucide-react';
 import { SourceBadge, UrgencyBadge } from './StatusBadge';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const RING_RADIUS = 23;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 export default function DoctorAlertModal({ alertData, onAccept, onDecline, busy }) {
+  const { t } = useLanguage();
   const [secondsLeft, setSecondsLeft] = useState(20);
   const prefersReducedMotion = useReducedMotion();
 
@@ -63,9 +65,9 @@ export default function DoctorAlertModal({ alertData, onAccept, onDecline, busy 
               <AlertTriangle className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h2 className="text-base font-bold leading-tight">Incoming Emergency Alert</h2>
+              <h2 className="text-base font-bold leading-tight">{t('doctorIncomingAlert')}</h2>
               <p className="text-xs text-slate-300">
-                Case #{em._id?.slice(-6).toUpperCase()} • Immediate response required
+                Case #{em._id?.slice(-6).toUpperCase()} • {t('doctorImmediateResponse')}
               </p>
             </div>
           </div>
@@ -73,7 +75,7 @@ export default function DoctorAlertModal({ alertData, onAccept, onDecline, busy 
           <div
             className="relative flex h-14 w-14 shrink-0 items-center justify-center"
             role="timer"
-            aria-label={`${secondsLeft} seconds before auto-escalation`}
+            aria-label={`${secondsLeft} ${t('doctorSecondsAutoEscalation')}`}
           >
             <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 56 56">
               <circle
@@ -118,7 +120,7 @@ export default function DoctorAlertModal({ alertData, onAccept, onDecline, busy 
             </div>
             {typeof distanceKm === 'number' && Number.isFinite(distanceKm) && (
               <span className="rounded-full border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs font-bold text-[#0F4C5C]">
-                {distanceKm} km away
+                {distanceKm} {t('doctorDistanceAway')}
               </span>
             )}
           </div>
@@ -152,7 +154,7 @@ export default function DoctorAlertModal({ alertData, onAccept, onDecline, busy 
               className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
               <XCircle className="h-4 w-4 text-slate-500" />
-              Decline
+              {t('doctorDecline')}
             </motion.button>
             <motion.button
               type="button"
@@ -162,7 +164,7 @@ export default function DoctorAlertModal({ alertData, onAccept, onDecline, busy 
               className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#16A34A] text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
             >
               <CheckCircle2 className="h-4 w-4" />
-              {busy ? 'Claiming...' : 'Accept Case'}
+              {busy ? t('doctorClaiming') : t('doctorAcceptCase')}
             </motion.button>
           </div>
         </div>

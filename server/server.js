@@ -7,6 +7,7 @@ import jwt from 'jsonwebtoken';
 import { Server } from 'socket.io';
 
 import User from './models/User.js';
+import { getJwtSecret } from './middleware/auth.js';
 import authRoutes from './routes/auth.js';
 import emergencyRoutes from './routes/emergencies.js';
 import doctorRoutes from './routes/doctors.js';
@@ -26,8 +27,23 @@ dotenv.config();
 const app = express();
 const server = http.createServer(app);
 
-const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
-const allowedOrigins = [CLIENT_URL, 'http://localhost:5173', 'http://127.0.0.1:5173'];
+const isProduction = process.env.NODE_ENV === 'production';
+const JWT_SECRET = getJwtSecret();
+const configuredOrigins = (process.env.CLIENT_URL || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+if (isProduction && configuredOrigins.length === 0) {
+  throw new Error('CLIENT_URL must contain the deployed frontend origin in production.');
+}
+
+const allowedOrigins = [
+  ...new Set([
+    ...configuredOrigins,
+    ...(!isProduction ? ['http://localhost:5173', 'http://127.0.0.1:5173'] : [])
+  ])
+];
 
 app.use(
   cors({
@@ -38,8 +54,9 @@ app.use(
 app.use(express.json());
 
 app.get('/api/health', (req, res) => {
-  res.json({
-    ok: true,
+  const databaseReady = mongoose.connection.readyState === 1;
+  res.status(databaseReady ? 200 : 503).json({
+    ok: databaseReady,
     service: 'TeleCure API',
     mongoState: mongoose.connection.readyState,
     timestamp: new Date().toISOString()
@@ -69,7 +86,7 @@ io.use(async (socket, next) => {
     if (!token) {
       return next(new Error('Authentication required'));
     }
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'telecure_dev_secret');
+    const decoded = jwt.verify(token, JWT_SECRET);
     const user = await User.findById(decoded.id).select('-passwordHash');
     if (!user) {
       return next(new Error('User not found'));
@@ -146,7 +163,12 @@ io.on('connection', (socket) => {
 });
 
 const PORT = Number(process.env.PORT) || 5000;
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/telecure';
+const MONGODB_URI =
+  process.env.MONGODB_URI || (!isProduction ? 'mongodb://127.0.0.1:27017/telecure' : '');
+
+if (!MONGODB_URI) {
+  throw new Error('MONGODB_URI must be configured in production.');
+}
 
 connectDatabase(MONGODB_URI)
   .then(() => {
