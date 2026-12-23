@@ -13,7 +13,10 @@ import {
   Send,
   ShieldAlert,
   Signal,
-  Trash2
+  Trash2,
+  UserRound,
+  Video,
+  VideoOff
 } from 'lucide-react';
 import api from '../services/api';
 import { getSocket } from '../services/socket';
@@ -50,6 +53,7 @@ export default function ConsultationRoomPage() {
   const [elapsedSec, setElapsedSec] = useState(0);
   const [signalLevel, setSignalLevel] = useState(3); // 1-4 bars simulated low-bandwidth
   const [peerAudioState, setPeerAudioState] = useState(null);
+  const [cameraEnabled, setCameraEnabled] = useState(false);
 
   // Chat input
   const [chatText, setChatText] = useState('');
@@ -158,6 +162,7 @@ export default function ConsultationRoomPage() {
   const toggleCall = async () => {
     const nextActive = !callActive;
     setCallActive(nextActive);
+    if (!nextActive) setCameraEnabled(false);
     if (nextActive) {
       setElapsedSec(0);
       if (user?.role === 'doctor' && emergency?.status === 'accepted') {
@@ -173,6 +178,10 @@ export default function ConsultationRoomPage() {
     setMuted(nextMuted);
     const socket = getSocket();
     socket?.emit('audio:state', { emergencyId, active: callActive, muted: nextMuted });
+  };
+
+  const toggleCamera = () => {
+    if (callActive) setCameraEnabled((enabled) => !enabled);
   };
 
   const handleSendMessage = async (e) => {
@@ -308,6 +317,15 @@ export default function ConsultationRoomPage() {
     (emergency.assignedDoctorId?._id || emergency.assignedDoctorId) === user?._id;
   const patientName =
     emergency.patientId?.name || emergency.assistedPatientInfo?.name || 'TeleCure Patient';
+  const doctorName =
+    typeof emergency.assignedDoctorId === 'object' ? emergency.assignedDoctorId?.name : null;
+  const otherParticipantName =
+    peerAudioState?.name ||
+    (user?.role === 'doctor'
+      ? patientName
+      : doctorName
+        ? `Dr. ${doctorName}`
+        : t('consultVideoPeerWaiting'));
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
@@ -450,6 +468,93 @@ export default function ConsultationRoomPage() {
               </button>
             </div>
           </div>
+
+          {/* Simulated Video Call */}
+          <section aria-labelledby="simulated-video-title" className="space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 id="simulated-video-title" className="text-sm font-extrabold text-slate-900">
+                  {t('consultVideoTitle')}
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">{t('consultSimulatedAudio')}</p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-800">
+                <Video className="h-3.5 w-3.5" />
+                {t('simulationDemoLabel')}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div
+                className={`relative aspect-video min-h-44 overflow-hidden rounded-2xl border ${
+                  cameraEnabled && callActive
+                    ? 'border-teal-400 bg-gradient-to-br from-teal-800 via-slate-800 to-slate-950'
+                    : 'border-slate-700 bg-gradient-to-br from-slate-800 via-slate-900 to-[#0F4C5C]'
+                }`}
+              >
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white shadow-xl">
+                    <UserRound className="h-10 w-10" aria-hidden="true" />
+                  </div>
+                  <span className="text-xs font-semibold text-white/80">
+                    {cameraEnabled && callActive
+                      ? t('consultVideoPreviewOn')
+                      : t('consultVideoPreviewOff')}
+                  </span>
+                </div>
+                <div className="absolute left-3 top-3 rounded-full bg-black/40 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
+                  {t('consultVideoYou')}
+                </div>
+                <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/80 to-transparent px-3 pb-3 pt-8 text-white">
+                  <span className="truncate text-xs font-bold">{user?.name || t('consultVideoYou')}</span>
+                  {muted && callActive && <MicOff className="h-4 w-4 shrink-0" aria-label={t('consultMute')} />}
+                </div>
+              </div>
+
+              <div className="relative aspect-video min-h-44 overflow-hidden rounded-2xl border border-slate-700 bg-gradient-to-br from-[#0F4C5C] via-slate-800 to-slate-950">
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white shadow-xl">
+                    <UserRound className="h-10 w-10" aria-hidden="true" />
+                  </div>
+                  <span className="text-xs font-semibold text-white/80">
+                    {peerAudioState?.active
+                      ? t('consultVideoPeerActive')
+                      : t('consultVideoPeerWaiting')}
+                  </span>
+                </div>
+                <div className="absolute left-3 top-3 rounded-full bg-black/40 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
+                  {t('consultVideoParticipant')}
+                </div>
+                <div className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/80 to-transparent px-3 pb-3 pt-8 text-xs font-bold text-white">
+                  {otherParticipantName}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-slate-500">
+                {cameraEnabled ? t('consultVideoPreviewOn') : t('consultVideoPreviewOff')}
+              </p>
+              <button
+                type="button"
+                onClick={toggleCamera}
+                disabled={!callActive}
+                aria-pressed={cameraEnabled}
+                className={`inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                  cameraEnabled
+                    ? 'bg-teal-700 text-white hover:bg-teal-800'
+                    : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                {cameraEnabled ? (
+                  <Video className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <VideoOff className="h-4 w-4" aria-hidden="true" />
+                )}
+                {cameraEnabled ? t('consultVideoTurnOff') : t('consultVideoTurnOn')}
+              </button>
+            </div>
+          </section>
 
           {/* 1-Click First-Aid Quick Cards */}
           <div className="space-y-2">
