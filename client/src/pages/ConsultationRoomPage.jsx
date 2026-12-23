@@ -101,7 +101,7 @@ export default function ConsultationRoomPage() {
     };
   }, [callActive]);
 
-  // Socket room listeners
+  
   useEffect(() => {
     const socket = getSocket();
     if (!socket || !emergencyId) return;
